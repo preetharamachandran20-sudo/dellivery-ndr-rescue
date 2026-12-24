@@ -1,0 +1,32 @@
+name: Fix folders
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/fix.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git switch -c fix-folders 4f0c06c
+          mkdir -p app/static config docs eval tests mock_tms
+          git mv __init__.py agent.py config.py db.py main.py nlu.py pii.py templates.py tms_client.py app/
+          git mv index.html app/static/
+          git mv brands.json config/
+          git mv discovery.md docs/
+          git mv run_eval.py report.json eval/
+          git mv test_smoke.py tests/
+          git mv server.py mock_tms/
+          touch mock_tms/__init__.py tests/__init__.py
+          git rm -q "Readme (1).md" Requirements.txt
+          printf '.env\n*.db\n__pycache__/\n' > .gitignore
+          git add .gitignore mock_tms tests
+          git commit -m "Restore folder structure"
+          git push origin fix-folders
