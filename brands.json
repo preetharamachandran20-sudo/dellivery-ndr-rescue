@@ -1,0 +1,69 @@
+{
+  "default": {
+    "tone": "friendly",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP",
+    "max_reminders": 1
+  },
+  "Wakefit": {
+    "tone": "warm_professional",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Plum": {
+    "tone": "friendly",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Bewakoof": {
+    "tone": "casual",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "boAt": {
+    "tone": "casual",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "The Souled Store": {
+    "tone": "casual",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Bombay Shaving Co": {
+    "tone": "professional",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Lenskart Lite": {
+    "tone": "professional",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Sugar Cosmetics": {
+    "tone": "friendly",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Snitch": {
+    "tone": "casual",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  },
+  "Mamaearth": {
+    "tone": "warm_professional",
+    "allowed_actions": ["reattempt", "address_update", "prepaid", "rto"],
+    "languages": ["en", "hinglish", "hi", "ta"],
+    "ops_contact": "+91-1800-DEL-HELP"
+  }
+}
