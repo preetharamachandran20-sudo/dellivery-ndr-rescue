@@ -46,6 +46,19 @@ class TestDelliveryNDRRescue(unittest.TestCase):
         self.tms.close()
         self.tmpdir.cleanup()
 
+    def test_failed_writeback_is_not_reported_as_done(self) -> None:
+        cid = self.orch.start_conversation(
+            {"awb": "DLVFAIL1", "ndr_id": "NDRFAIL1", "brand": "Bewakoof", "reason_code": "CUSTOMER_NOT_REACHABLE",
+             "customer": {"name": "Test", "phone": "9876500001", "preferred_language": "en"}}
+        )["conversation_id"]
+        self.orch.handle_customer_message(cid, "Tomorrow morning")
+        mock_state.fail_500_rate = 1.0
+        res = self.orch.handle_customer_message(cid, "Yes")
+        mock_state.fail_500_rate = 0.0
+        self.assertFalse(res["writeback_ok"])
+        self.assertEqual(res["status"], "HANDED_TO_OPS")
+        self.assertNotIn("Done", res["messages"][0]["text"])
+
     def test_pii_masking_and_promise_guardrail(self) -> None:
         raw = "Call me on +91 9876543210 or email test@example.com at Flat 302, Shanti Apartments"
         masked = mask_pii(raw)
