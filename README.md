@@ -93,5 +93,4 @@ There are no user accounts. The dashboard's security PIN for the demo is `2026`.
 | Date | Tool | Used for |
 |---|---|---|
 | 25 Dec 2026 | Claude | Restoring the folder structure, test workflow, `ARCHITECTURE.md`, fix for failed write-backs (server, dashboard, test), these README sections |
-
 | 22–24 Dec 2026 | Gemini, Claude | Writing the original application code and documents |
