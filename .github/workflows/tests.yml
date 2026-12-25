@@ -1,0 +1,29 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          set +e
+          pip install -q -r requirements.txt
+          python -m unittest tests.test_smoke > /tmp/results.txt 2>&1
+          echo "test exit: $?" >> /tmp/results.txt
+          python -m eval.run_eval >> /tmp/results.txt 2>&1
+          echo "eval exit: $?" >> /tmp/results.txt
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git switch --orphan test-results
+          cp /tmp/results.txt .
+          git add results.txt
+          git commit -qm "Test results"
+          git push -f origin test-results
