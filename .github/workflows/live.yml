@@ -1,0 +1,67 @@
+name: Live check
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/live.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/live.py <<'PY'
+          import json, time, urllib.request, urllib.error
+          TMS = "https://d2fx6o52qv8n2b.cloudfront.net"
+          APP = "https://dellivery-ndr-rescue-black.vercel.app"
+          key = ""
+          def call(label, url, body=None, auth=False):
+              head = {"Content-Type": "application/json", "User-Agent": "live-check"}
+              if auth:
+                  head["Authorization"] = "Bearer " + key
+              data = None if body is None else json.dumps(body).encode()
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(urllib.request.Request(url, data, head), timeout=90) as r:
+                          code, text = r.status, r.read().decode()
+                  except urllib.error.HTTPError as e:
+                      code, text = e.code, e.read().decode()
+                  if code >= 500 and url.startswith(TMS):
+                      time.sleep(3)
+                      continue
+                  break
+              shown = text.replace(key, "[KEY]") if key else text
+              if label != "tenant":
+                  print(label, code, shown[:1200])
+              else:
+                  print(label, code)
+              try:
+                  return json.loads(text)
+              except ValueError:
+                  return {}
+          t = call("tenant", TMS + "/v1/sandbox/tenants", {"name": "selftest"})
+          key = t.get("api_key") or t.get("key") or t.get("token") or ""
+          print("got key:", bool(key), "fields:", list(t))
+          n = call("new ndr", TMS + "/v1/sandbox/ndr", {"reason_code": "CUSTOMER_NOT_REACHABLE", "language": "en", "customer_name": "Test"}, True)
+          awb = n.get("awb") or (n.get("ndr") or {}).get("awb")
+          print("awb:", awb)
+          s = call("start", APP + "/api/eval/conversations", {"awb": awb, "tms_api_key": key})
+          cid = s.get("conversation_id")
+          if cid:
+              for text in ["Tomorrow morning", "Yes"]:
+                  call("say " + text, APP + "/api/eval/conversations/" + cid + "/messages", {"text": text})
+              time.sleep(3)
+              call("tms after", TMS + "/v1/shipments/" + str(awb), auth=True)
+          PY
+          set +e
+          python3 /tmp/live.py > /tmp/live.txt 2>&1
+          echo "exit: $?" >> /tmp/live.txt
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git switch --orphan live-results
+          cp /tmp/live.txt .
+          git add live.txt
+          git commit -qm "Live check results"
+          git push -f origin live-results
