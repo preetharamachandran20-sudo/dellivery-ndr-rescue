@@ -828,7 +828,10 @@
       return { line1: line1 || null, landmark: landmark || "Main road", pincode };
     }
 
+    const savingAwbs = new Set();
+
     function handleCustomerTurn(c, raw) {
+      if (savingAwbs.has(c.awb)) { showToast("Still saving — please wait"); return; }
       const lang = detectLang(raw, c.lang);
       c.lang = lang;
       addMsg(c, "customer", raw, 0);
@@ -886,41 +889,65 @@
           addEvent(c, "TMS_WRITEBACK_RETRY", "Simulated dropped 502 after commit → retried with same Idempotency-Key");
           showToast("Retry safe! Zero double-booking.");
         }
-        addEvent(c, "TMS_WRITEBACK_OK", `${out.action} committed (${idem})`, out);
-        syncOutcomeToTms(c, out.action, out, idem);
-        c.final_outcome = out;
-        c.pending_outcome = null;
-        c.status = "RESOLVED";
-        c.state = "DONE";
-        c.resolved_at = Date.now();
-        const done = out.action === "reattempt"
-          ? pick({
-              en: `Done! Re-attempt for ${c.awb} scheduled for ${out.date} (${out.slot}).`,
-              hinglish: `Ho gaya! ${c.awb} ${out.date} (${out.slot}) ko re-attempt ke liye schedule ho gaya.`,
-              hi: `हो गया! ${c.awb} को ${out.date} (${out.slot}) के लिए शेड्यूल कर दिया गया है।`,
-              ta: `முடிந்தது! ${c.awb} ${out.date} (${out.slot}) அன்று பதிவு செய்யப்பட்டது.`
-            }, lang)
-          : out.action === "address_update"
-          ? pick({
-              en: `Done! Address updated for ${c.awb} (Pincode ${out.pincode}).`,
-              hinglish: `Ho gaya! Address (${out.pincode}) update ho gaya hai.`,
-              hi: `हो गया! नया पता (${out.pincode}) अपडेट कर दिया गया है।`,
-              ta: `முடிந்தது! முகவரி (${out.pincode}) புதுப்பிக்கப்பட்டது.`
-            }, lang)
-          : out.action === "prepaid"
-          ? pick({
-              en: `Done! Switched ${c.awb} to prepaid. Payment link will be sent by the TMS shortly.`,
-              hinglish: `Ho gaya! ${c.awb} prepaid par switch ho gaya. Payment link jaldi aa jayega.`,
-              hi: `हो गया! ${c.awb} प्रीपेड में बदल दिया गया। लिंक जल्द भेजा जाएगा।`,
-              ta: `முடிந்தது! ${c.awb} ஆன்லைன் கட்டணமாக மாற்றப்பட்டது.`
-            }, lang)
-          : pick({
-              en: `Confirmed. ${c.awb} marked for return (RTO).`,
-              hinglish: `Confirm ho gaya. ${c.awb} RTO ke liye mark kar diya gaya.`,
-              hi: `पुष्टि हो गई। ${c.awb} वापसी (RTO) के लिए दर्ज हो गया।`,
-              ta: `உறுதி செய்யப்பட்டது. ${c.awb} RTO என குறிக்கப்பட்டது.`
-            }, lang);
-        addMsg(c, "agent", done, state.costPerMsg);
+        const finish = () => {
+          addEvent(c, "TMS_WRITEBACK_OK", `${out.action} committed (${idem})`, out);
+          c.final_outcome = out;
+          c.pending_outcome = null;
+          c.status = "RESOLVED";
+          c.state = "DONE";
+          c.resolved_at = Date.now();
+          const done = out.action === "reattempt"
+            ? pick({
+                en: `Done! Re-attempt for ${c.awb} scheduled for ${out.date} (${out.slot}).`,
+                hinglish: `Ho gaya! ${c.awb} ${out.date} (${out.slot}) ko re-attempt ke liye schedule ho gaya.`,
+                hi: `हो गया! ${c.awb} को ${out.date} (${out.slot}) के लिए शेड्यूल कर दिया गया है।`,
+                ta: `முடிந்தது! ${c.awb} ${out.date} (${out.slot}) அன்று பதிவு செய்யப்பட்டது.`
+              }, lang)
+            : out.action === "address_update"
+            ? pick({
+                en: `Done! Address updated for ${c.awb} (Pincode ${out.pincode}).`,
+                hinglish: `Ho gaya! Address (${out.pincode}) update ho gaya hai.`,
+                hi: `हो गया! नया पता (${out.pincode}) अपडेट कर दिया गया है।`,
+                ta: `முடிந்தது! முகவரி (${out.pincode}) புதுப்பிக்கப்பட்டது.`
+              }, lang)
+            : out.action === "prepaid"
+            ? pick({
+                en: `Done! Switched ${c.awb} to prepaid. Payment link will be sent by the TMS shortly.`,
+                hinglish: `Ho gaya! ${c.awb} prepaid par switch ho gaya. Payment link jaldi aa jayega.`,
+                hi: `हो गया! ${c.awb} प्रीपेड में बदल दिया गया। लिंक जल्द भेजा जाएगा।`,
+                ta: `முடிந்தது! ${c.awb} ஆன்லைன் கட்டணமாக மாற்றப்பட்டது.`
+              }, lang)
+            : pick({
+                en: `Confirmed. ${c.awb} marked for return (RTO).`,
+                hinglish: `Confirm ho gaya. ${c.awb} RTO ke liye mark kar diya gaya.`,
+                hi: `पुष्टि हो गई। ${c.awb} वापसी (RTO) के लिए दर्ज हो गया।`,
+                ta: `உறுதி செய்யப்பட்டது. ${c.awb} RTO என குறிக்கப்பட்டது.`
+              }, lang);
+          addMsg(c, "agent", done, state.costPerMsg);
+        };
+        // Demo mode (no live TMS connected): nothing to wait for
+        if (!tmsState.connected || !tmsState.apiKey) { finish(); return; }
+        // Live mode: only say "Done" after the TMS has accepted the write
+        savingAwbs.add(c.awb);
+        syncOutcomeToTms(c, out.action, out, idem).then(ok => {
+          savingAwbs.delete(c.awb);
+          if (ok) {
+            finish();
+          } else {
+            c.status = "HANDED_TO_OPS";
+            c.state = "HANDED_TO_OPS";
+            c.human_takeover = true;
+            addEvent(c, "HANDED_TO_OPS", `Could not save ${out.action} to TMS; needs manual action`);
+            addMsg(c, "agent", pick({
+              en: `Sorry, I could not save your request for ${c.awb}. It is not confirmed yet. I have passed it to our team to check.`,
+              hinglish: `Maaf kijiye, ${c.awb} ki request save nahi ho payi. Yeh abhi confirm nahi hai. Maine ise hamari team ko bhej diya hai.`,
+              hi: `क्षमा करें, ${c.awb} के लिए आपका अनुरोध सेव नहीं हो सका। यह अभी कन्फ़र्म नहीं है। मैंने इसे हमारी टीम को भेज दिया है।`,
+              ta: `மன்னிக்கவும், ${c.awb} க்கான உங்கள் கோரிக்கையை சேமிக்க முடியவில்லை. இது இன்னும் உறுதி செய்யப்படவில்லை. எங்கள் குழுவிடம் அனுப்பியுள்ளேன்.`
+            }, lang), state.costPerMsg);
+          }
+          saveState();
+          renderAll();
+        });
         return;
       }
 
@@ -1433,6 +1460,7 @@
     }
     async function syncOutcomeToTms(c, action, payload, idemKey) {
       if (!tmsState.connected || !tmsState.apiKey) return;
+      let ok = false;
       try {
         if (action === "reattempt") {
           await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/reattempt`, {
@@ -1460,6 +1488,7 @@
             idempotencyKey: idemKey
           });
         }
+        ok = true;
         addEvent(c, "TMS_LIVE_SYNC", `Live TMS write confirmed (${action})`);
         showToast(`Synced ${action} to live TMS!`);
       } catch (err) {
@@ -1468,6 +1497,7 @@
       }
       saveState();
       renderTimeline();
+      return ok;
     }
 
     // --- Security Module (RBAC, Rate Limit, Guardrails, Audit Log, PIN Lock) ---
