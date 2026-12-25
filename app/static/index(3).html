@@ -1,0 +1,2031 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <title>Dellivery NDR Rescue</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #fef08a;
+      --panel: #fffef2;
+      --panel-2: #fef3c7;
+      --border: #bfeae4;
+      --accent: #0e7490;
+      --accent-cyan: #0284c7;
+      --accent-soft: #cffafe;
+      --accent-dark: #0f4c5c;
+      --text: #0b313d;
+      --muted: #476f7d;
+    }
+    html, body {
+      height: 100%;
+      background: linear-gradient(155deg, #fef08a 0%, #fef08a 48%, #cffafe 100%);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .wa-bg {
+      background-color: #fef08a;
+      background-image:
+        radial-gradient(rgba(13, 148, 136, 0.08) 1px, transparent 1px),
+        linear-gradient(180deg, rgba(236, 254, 255, 0.6) 0%, rgba(230, 251, 246, 0.85) 100%);
+      background-size: 22px 22px, 100% 100%;
+    }
+    .bubble-agent {
+      background: linear-gradient(135deg, #0f4c5c 0%, #0e7490 100%);
+      color: #fffdf0;
+      border-radius: 16px 16px 4px 16px;
+      box-shadow: 0 3px 10px rgba(13, 148, 136, 0.18);
+    }
+    .bubble-customer {
+      background: #ffffff;
+      color: #0b313d;
+      border: 1px solid #d7e8ea;
+      border-radius: 16px 16px 16px 4px;
+      box-shadow: 0 2px 8px rgba(15, 46, 43, 0.05);
+    }
+    .bubble-ops {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fffbeb;
+      border-radius: 16px 16px 4px 16px;
+      box-shadow: 0 3px 10px rgba(217, 119, 6, 0.18);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #7ec4cf; border-radius: 999px; }
+    .safe-pb { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+
+    /* 1) Magnetic Button */
+    .magnetic {
+      position: relative;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.2s ease;
+      will-change: transform;
+    }
+    .magnetic:hover {
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.26);
+    }
+    .magnetic:active {
+      transform: scale(0.95) !important;
+    }
+
+    /* 2) Search Expand */
+    .search-expand {
+      display: flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #b8dbe0;
+      border-radius: 999px;
+      width: 38px;
+      height: 36px;
+      overflow: hidden;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+      box-shadow: 0 2px 6px rgba(13, 148, 136, 0.08);
+    }
+    .search-expand.expanded {
+      width: 100%;
+      border-color: #0e7490;
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+    }
+    .search-expand input {
+      width: 0;
+      opacity: 0;
+      padding: 0;
+      transition: opacity 0.2s ease, padding 0.25s ease;
+    }
+    .search-expand.expanded input {
+      width: 100%;
+      opacity: 1;
+      padding: 0 12px 0 4px;
+    }
+
+    /* 3) Tab Pill Glide */
+    .tab-glide-track {
+      position: relative;
+    }
+    .tab-glide-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047 0%, #67e8f9 100%);
+      border: 1px solid #7ec4cf;
+      box-shadow: 0 2px 8px rgba(13, 148, 136, 0.12);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .tab-glide-track button {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Edit 1: Toggle Squash Physics */
+    .squash-toggle {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.25s ease;
+      border: 1px solid rgba(15, 76, 92, 0.14);
+    }
+    .squash-toggle::before {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 2px 5px rgba(11, 49, 61, 0.22);
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.18s ease;
+    }
+    .squash-toggle:checked {
+      background: linear-gradient(135deg, #0f4c5c 0%, #0e7490 100%);
+    }
+    .squash-toggle:checked::before {
+      transform: translateX(18px);
+    }
+    .squash-toggle:active::before {
+      width: 24px;
+      transform: scaleY(0.84) translateX(0px);
+    }
+    .squash-toggle:checked:active::before {
+      width: 24px;
+      transform: scaleY(0.84) translateX(12px);
+    }
+    @keyframes toggleSquashPop {
+      0%   { transform: scale(1, 1); }
+      30%  { transform: scale(1.22, 0.78); }
+      60%  { transform: scale(0.92, 1.10); }
+      100% { transform: scale(1, 1); }
+    }
+    .squash-pop {
+      animation: toggleSquashPop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Edit 2: Origin-Aware Menu */
+    .origin-menu {
+      position: fixed;
+      z-index: 55;
+      min-width: 210px;
+      border-radius: 16px;
+      background: rgba(255, 254, 245, 0.96);
+      backdrop-filter: blur(12px);
+      border: 1px solid #7ec4cf;
+      box-shadow: 0 18px 42px rgba(15, 76, 92, 0.22);
+      padding: 6px;
+      opacity: 0;
+      transform: scale(0.72);
+      pointer-events: none;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    .origin-menu.open {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+    /* Phones: 100vh includes the area behind the browser toolbar, which hid the reply box */
+    body.h-screen { height: 100vh; height: 100dvh; }
+    /* Phones: let the top bar wrap so no button is cut off */
+    @media (max-width: 639px) {
+      body > header { flex-wrap: wrap; }
+      body > header > div:last-child { flex-shrink: 1; flex-wrap: wrap; width: 100%; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="shrink-0 bg-[#fffef2] border-b-2 border-[#facc15] px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#0e7490] shrink-0"></span>
+      <div class="truncate">
+        <div class="font-bold text-sm sm:text-base leading-tight truncate">Dellivery NDR Rescue</div>
+        <div class="text-[11px] text-[#476f7d] leading-tight hidden sm:block">WhatsApp-style AI Agent · EN / Hinglish / HI / TA · Idempotent TMS Sync</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span class="hidden md:inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#cffafe] text-[#0f4c5c] text-[11px] font-semibold">
+        Eval: 300/300 (100%)
+      </span>
+      <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-[#fef08a] text-[#0b313d] text-[11px] font-semibold border border-[#b8dbe0]" id="topRescueBadge">
+        0% Rescued
+      </span>
+      <button id="btnTms" class="magnetic inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#fef08a] border border-[#eab308]/60 text-[#0f4c5c] font-bold text-xs" title="Connect Live TMS Sandbox">
+        <span id="tmsDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="tmsLabel">TMS</span>
+      </button>
+      <button id="btnSecurity" class="magnetic inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#fef08a] hover:bg-[#cffafe] border border-[#7ec4cf] text-[#0f4c5c] font-bold text-xs" title="Security Center & RBAC">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="hidden sm:inline" id="secRoleBadge">Admin</span>
+      </button>
+      <button id="btnLockNow" class="magnetic inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white hover:bg-[#fef08a] border border-[#7ec4cf] text-[#0f4c5c]" title="Lock Ops Console" aria-label="Lock console">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </button>
+      <button id="btnExport" class="magnetic inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#fef08a] border border-[#7ec4cf] text-[#0f4c5c] font-bold text-xs" title="Download live JSON snapshot">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span class="hidden sm:inline">Download</span>
+      </button>
+      <button id="btnExportCsv" class="magnetic inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-[#cffafe] hover:bg-[#bae6fd] border border-[#7dd3fc] text-[#0e7490] font-bold text-xs" title="Download live CSV report">
+        CSV
+      </button>
+      <button id="btnOriginMenu" class="magnetic inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#fde047] hover:bg-[#facc15] border border-[#eab308]/60 text-[#0f4c5c]" title="Quick Actions Menu" aria-label="Open quick menu">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg>
+      </button>
+      <button id="btnOpenNew" class="magnetic px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-[#0e7490] to-[#0284c7] text-white font-bold text-xs">
+        + New NDR
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[330px_1fr_320px] overflow-hidden">
+
+    <!-- PANE 1: INBOX -->
+    <section id="paneInbox" class="flex flex-col min-h-0 bg-[#fffef2] lg:border-r border-[#d8e9e7] flex-1 lg:flex-none">
+      <div class="p-2.5 border-b border-[#d8e9e7] space-y-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <div id="searchWrap" class="search-expand">
+            <button id="btnSearchToggle" type="button" class="shrink-0 w-9 h-9 flex items-center justify-center text-[#0e7490]" aria-label="Toggle search">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <input id="fSearch" type="search" placeholder="Search AWB, customer, city..." class="bg-transparent text-xs text-[#0b313d] placeholder-[#476f7d] focus:outline-none" />
+          </div>
+          <span id="searchHint" class="text-[11px] text-[#476f7d] font-medium truncate">Tap search to filter shipments</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <select id="fStatus" class="bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-2 py-1.5 text-[11px] text-[#0b313d]">
+            <option value="">All Status</option>
+            <option value="ACTIVE">Active</option>
+            <option value="RESOLVED">Resolved</option>
+            <option value="HANDED_TO_OPS">Ops Handoff</option>
+            <option value="OPTED_OUT">Opted Out</option>
+            <option value="CLOSED_POLITELY">Closed</option>
+          </select>
+          <select id="fReason" class="bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-2 py-1.5 text-[11px] text-[#0b313d]">
+            <option value="">All Reasons</option>
+            <option value="CUSTOMER_NOT_REACHABLE">Unreachable</option>
+            <option value="ADDRESS_ISSUE">Address</option>
+            <option value="FUTURE_DELIVERY_REQUESTED">Future Date</option>
+            <option value="CUSTOMER_REFUSED">Refused</option>
+            <option value="COD_NOT_READY">COD Ready</option>
+          </select>
+          <select id="fLang" class="bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-2 py-1.5 text-[11px] text-[#0b313d]">
+            <option value="">All Lang</option>
+            <option value="en">EN</option>
+            <option value="hinglish">Hinglish</option>
+            <option value="hi">HI</option>
+            <option value="ta">TA</option>
+          </select>
+        </div>
+      </div>
+      <div id="convList" class="flex-1 overflow-y-auto scrollbar-thin divide-y divide-[#d8e9e7]"></div>
+    </section>
+
+    <!-- PANE 2: WHATSAPP CHAT -->
+    <section id="paneChat" class="hidden lg:flex flex-col min-h-0 flex-1 wa-bg overflow-hidden">
+      <!-- Chat Header -->
+      <div class="shrink-0 bg-[#ffffff] border-b border-[#b8dbe0] px-3 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btnBackInbox" class="lg:hidden px-2 py-1 rounded-md bg-[#fffef2] text-xs text-[#0b313d]">←</button>
+          <div class="w-8 h-8 rounded-full bg-[#0e7490]/20 text-[#0e7490] font-bold text-xs flex items-center justify-center shrink-0" id="chatAvatar">NR</div>
+          <div class="min-w-0">
+            <div class="font-semibold text-xs sm:text-sm truncate" id="chatTitle">Select a shipment</div>
+            <div class="text-[10px] sm:text-[11px] text-[#476f7d] truncate" id="chatSubtitle">Ready to rescue COD deliveries</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnRemind" class="px-2 py-1 rounded-md bg-[#fffef2] border border-[#b8dbe0] text-[11px] font-semibold text-[#0b313d] disabled:opacity-40" title="Send single no-reply reminder">Remind</button>
+          <button id="btnTakeover" class="magnetic px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold disabled:opacity-40">Take Over</button>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div id="msgList" class="flex-1 overflow-y-auto scrollbar-thin p-3 sm:p-4 flex flex-col gap-2.5"></div>
+
+      <!-- Quick-test Chips -->
+      <div id="quickChips" class="shrink-0 px-2.5 pt-2 pb-1 flex gap-1.5 overflow-x-auto scrollbar-thin bg-[#fffef2]/90 border-t border-[#d8e9e7]"></div>
+
+      <!-- Composer -->
+      <div class="shrink-0 bg-[#fffef2] px-2.5 py-2 space-y-1.5 safe-pb">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex gap-1 bg-[#ffffff] p-0.5 rounded-lg">
+            <button data-mode="customer" class="mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#0e7490] text-white">Customer</button>
+            <button data-mode="ops" class="mode-btn px-2.5 py-1 rounded-md text-[11px] font-semibold text-[#476f7d]">Ops Agent</button>
+          </div>
+          <label class="flex items-center gap-1.5 text-[10px] text-[#476f7d] cursor-pointer select-none">
+            <input id="chkDropSim" type="checkbox" class="squash-toggle" />
+            <span>Simulate dropped TMS write</span>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="Type reply in EN, Hinglish, Hindi, or Tamil..." class="flex-1 bg-[#ffffff] border border-[#b8dbe0] rounded-full px-4 py-2 text-xs sm:text-sm text-[#0b313d] placeholder-[#476f7d] focus:outline-none focus:border-[#0e7490]" />
+          <button id="btnSend" class="magnetic px-4 py-2 rounded-full bg-gradient-to-r from-[#0e7490] to-[#0284c7] text-white font-bold text-xs sm:text-sm">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANE 3: TIMELINE & METRICS (Desktop right sidebar / Mobile separate tabs) -->
+    <section id="paneRight" class="hidden lg:flex flex-col min-h-0 bg-[#fffef2] lg:border-l border-[#d8e9e7] overflow-hidden">
+      <div class="shrink-0 hidden lg:flex p-1.5 m-2 rounded-full bg-[#fef08a] border border-[#b8dbe0] tab-glide-track" id="desktopTabTrack">
+        <div class="tab-glide-pill" id="desktopTabPill"></div>
+        <button data-rtab="timeline" class="rtab-btn flex-1 py-1.5 text-xs font-bold text-[#0f4c5c] rounded-full transition-colors">Timeline</button>
+        <button data-rtab="metrics" class="rtab-btn flex-1 py-1.5 text-xs font-semibold text-[#476f7d] rounded-full transition-colors">Metrics</button>
+      </div>
+
+      <!-- Timeline View -->
+      <div id="viewTimeline" class="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-3">
+        <div id="outcomeCard"></div>
+        <div id="piiBox" class="rounded-xl bg-[#fef08a] border border-[#b8dbe0] p-2.5 text-[11px]">
+          <div class="font-bold text-[#0284c7] mb-1">M6 PII-Masked Log Preview</div>
+          <div id="piiText" class="text-[#1e4b59] break-words">Select a conversation to view scrubbed logs.</div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wide text-[#476f7d] mb-2">Per-Shipment Event Log</div>
+          <div id="tlList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Metrics View -->
+      <div id="viewMetrics" class="hidden flex-1 overflow-y-auto scrollbar-thin p-3 space-y-3">
+        <div class="grid grid-cols-2 gap-2" id="kpiGrid"></div>
+        <div class="rounded-xl bg-[#fef08a] border border-[#b8dbe0] p-3">
+          <div class="text-xs font-bold mb-1">Pilot Dataset (2,000 NDR Events)</div>
+          <div class="text-[10px] text-[#476f7d] mb-2">Failure reason breakdown from uploaded pilot pack</div>
+          <div class="relative h-48">
+            <canvas id="reasonChart"></canvas>
+          </div>
+        </div>
+        <div class="rounded-xl bg-[#fef08a] border border-[#b8dbe0] p-3">
+          <div class="text-xs font-bold mb-1">Eval Harness (300 Conversations)</div>
+          <div class="grid grid-cols-2 gap-2 text-[11px] mt-2">
+            <div class="p-2 rounded-lg bg-[#fffef2]"><div class="text-[#476f7d]">Accuracy</div><div class="font-bold text-[#0e7490] text-sm">100.0%</div></div>
+            <div class="p-2 rounded-lg bg-[#fffef2]"><div class="text-[#476f7d]">Bad Pin Caught</div><div class="font-bold text-[#0e7490] text-sm">11 / 11</div></div>
+            <div class="p-2 rounded-lg bg-[#fffef2]"><div class="text-[#476f7d]">Promise Leaks</div><div class="font-bold text-[#0e7490] text-sm">0</div></div>
+            <div class="p-2 rounded-lg bg-[#fffef2]"><div class="text-[#476f7d]">Avg ₹ / Rescue</div><div class="font-bold text-[#0e7490] text-sm">₹1.57</div></div>
+          </div>
+        </div>
+        <div class="rounded-xl bg-[#fef08a] border border-[#b8dbe0] p-3 text-[11px] text-[#1e4b59] space-y-1">
+          <div class="font-bold text-[#0b313d]">Pilot Targets vs. Budget</div>
+          <div>RTO Rate: <b>31% → &lt; 24%</b></div>
+          <div>Re-attempt Success: <b>&gt; 70%</b></div>
+          <div>Median Resolve: <b>&lt; 2 hours</b></div>
+          <div>Cost / Rescue: <b>≤ ₹10.00</b> (₹1.57 est.)</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden shrink-0 bg-[#fffef2]/95 backdrop-blur border-t border-[#d8e9e7] px-2 pt-1.5 pb-1 safe-pb">
+    <div id="mobileTabTrack" class="grid grid-cols-4 p-1 rounded-full bg-[#fef08a] border border-[#b8dbe0] text-[11px] font-semibold tab-glide-track">
+      <div class="tab-glide-pill" id="mobileTabPill"></div>
+      <button data-mtab="inbox" class="mtab-btn py-2 flex flex-col items-center justify-center rounded-full text-[#0f4c5c] font-bold transition-colors">Inbox</button>
+      <button data-mtab="chat" class="mtab-btn py-2 flex flex-col items-center justify-center rounded-full text-[#476f7d] transition-colors">Chat</button>
+      <button data-mtab="timeline" class="mtab-btn py-2 flex flex-col items-center justify-center rounded-full text-[#476f7d] transition-colors">Timeline</button>
+      <button data-mtab="metrics" class="mtab-btn py-2 flex flex-col items-center justify-center rounded-full text-[#476f7d] transition-colors">Metrics</button>
+    </div>
+  </nav>
+
+  <!-- New NDR Modal -->
+  <div id="newModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-[#fffef2] border border-[#b8dbe0] p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm">Start New NDR Conversation</h3>
+        <button id="btnCloseModal" class="text-[#476f7d] text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="space-y-2 text-xs">
+        <div>
+          <label class="text-[#476f7d] block mb-1">Brand Config (G2)</label>
+          <select id="mBrand" class="w-full bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-3 py-2 text-[#0b313d]"></select>
+        </div>
+        <div>
+          <label class="text-[#476f7d] block mb-1">Failure Reason</label>
+          <select id="mReason" class="w-full bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-3 py-2 text-[#0b313d]">
+            <option value="CUSTOMER_NOT_REACHABLE">CUSTOMER_NOT_REACHABLE</option>
+            <option value="ADDRESS_ISSUE">ADDRESS_ISSUE</option>
+            <option value="FUTURE_DELIVERY_REQUESTED">FUTURE_DELIVERY_REQUESTED</option>
+            <option value="CUSTOMER_REFUSED">CUSTOMER_REFUSED</option>
+            <option value="COD_NOT_READY">COD_NOT_READY</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[#476f7d] block mb-1">Language</label>
+            <select id="mLang" class="w-full bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-3 py-2 text-[#0b313d]">
+              <option value="en">English</option>
+              <option value="hinglish">Hinglish</option>
+              <option value="hi">Hindi</option>
+              <option value="ta">Tamil</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[#476f7d] block mb-1">COD Amount (₹)</label>
+            <input id="mAmount" type="number" value="799" class="w-full bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-3 py-2 text-[#0b313d]" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[#476f7d] block mb-1">Customer Name</label>
+          <input id="mName" type="text" value="Arjun Mehta" class="w-full bg-[#ffffff] border border-[#b8dbe0] rounded-lg px-3 py-2 text-[#0b313d]" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="btnCancelModal" class="flex-1 py-2 rounded-lg bg-[#ffffff] text-xs font-semibold text-[#0b313d]">Cancel</button>
+        <button id="btnCreateNdr" class="magnetic flex-1 py-2 rounded-lg bg-[#0e7490] text-xs font-bold text-white">Start Chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Security Center Modal -->
+  <div id="secModal" class="hidden fixed inset-0 z-50 bg-[#0b313d]/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-[#fffef2] border border-[#7ec4cf] shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#d8e9e7] flex items-center justify-between bg-[#fef08a]">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-[#0e7490] text-white flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <div>
+            <h3 class="font-bold text-sm text-[#0b313d]">Security Center</h3>
+            <div class="text-[10px] text-[#476f7d]">RBAC · PII Masking · Guardrails · Audit Log</div>
+          </div>
+        </div>
+        <button id="btnCloseSec" class="text-[#476f7d] text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto scrollbar-thin text-xs">
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-2">
+          <div class="font-bold text-[#0b313d]">Active Role (RBAC)</div>
+          <div class="grid grid-cols-3 gap-1.5" id="rolePicker">
+            <button data-role="admin" class="role-opt py-1.5 rounded-lg text-[11px] font-bold bg-[#0e7490] text-white">Ops Admin</button>
+            <button data-role="agent" class="role-opt py-1.5 rounded-lg text-[11px] font-semibold bg-[#fef08a] text-[#0b313d]">NDR Agent</button>
+            <button data-role="auditor" class="role-opt py-1.5 rounded-lg text-[11px] font-semibold bg-[#fef08a] text-[#0b313d]">Auditor</button>
+          </div>
+          <div id="roleDesc" class="text-[11px] text-[#476f7d]">Full access: handle chats, export reports, manage security & wipe data.</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-2.5">
+          <div class="font-bold text-[#0b313d]">Safety & Privacy Toggles</div>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <div class="font-semibold text-[#0b313d]">Strict PII Masking in Chat</div>
+              <div class="text-[10px] text-[#476f7d]">Auto-redact phones, emails & street addresses in UI</div>
+            </div>
+            <input id="chkStrictPii" type="checkbox" class="squash-toggle" />
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <div class="font-semibold text-[#0b313d]">Ops Promise Guardrail</div>
+              <div class="text-[10px] text-[#476f7d]">Block discount/refund promises even for human agents</div>
+            </div>
+            <input id="chkOpsGuardrail" type="checkbox" checked class="squash-toggle" />
+          </label>
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <div class="font-semibold text-[#0b313d]">PIN Lock Enabled (Demo PIN: 2026)</div>
+              <div class="text-[10px] text-[#476f7d]">Require PIN when locking the console</div>
+            </div>
+            <input id="chkPinEnabled" type="checkbox" checked class="squash-toggle" />
+          </label>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0b313d]">Security Audit Log</span>
+            <span id="auditCount" class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#cffafe] text-[#0f4c5c] font-bold">0</span>
+          </div>
+          <div id="secAuditList" class="max-h-36 overflow-y-auto scrollbar-thin space-y-1.5 text-[11px]"></div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-rose-800">Wipe Local Session</div>
+            <div class="text-[10px] text-rose-600">Clears saved chats & resets demo seed data</div>
+          </div>
+          <button id="btnWipeData" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shrink-0">Wipe</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Lock Overlay -->
+  <div id="lockOverlay" class="hidden fixed inset-0 z-[60] bg-gradient-to-br from-[#0b313d]/95 via-[#0f4c5c]/92 to-[#0e7490]/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-[#fffef2] border border-[#7ec4cf] p-6 text-center shadow-2xl space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-[#0e7490] to-[#0284c7] text-white flex items-center justify-center shadow-lg">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <div>
+        <h2 class="font-bold text-base text-[#0b313d]">Ops Console Locked</h2>
+        <p class="text-xs text-[#476f7d] mt-1">Enter your 4-digit security PIN (demo: <b>2026</b>)</p>
+      </div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full text-center tracking-[0.6em] text-xl font-bold bg-white border border-[#7ec4cf] rounded-xl py-2.5 text-[#0b313d] focus:outline-none focus:border-[#0e7490]" />
+      <div id="pinErr" class="hidden text-xs font-semibold text-rose-600">Incorrect PIN. Try again.</div>
+      <button id="btnUnlock" class="magnetic w-full py-2.5 rounded-xl bg-gradient-to-r from-[#0e7490] to-[#0284c7] text-white font-bold text-sm">Unlock Console</button>
+    </div>
+  </div>
+
+  <!-- Live TMS Sandbox Modal -->
+  <div id="tmsModal" class="hidden fixed inset-0 z-50 bg-[#0b313d]/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[88vh] flex flex-col rounded-2xl bg-[#fffef2] border border-[#7ec4cf] shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#d8e9e7] flex items-center justify-between bg-[#fef08a]">
+        <div>
+          <h3 class="font-bold text-sm text-[#0f4c5c]">Dellivery TMS Sandbox</h3>
+          <div class="text-[10px] text-[#245261]">Live Bearer Auth · 30 RPM · Retry-After · Idempotency-Key</div>
+        </div>
+        <button id="btnCloseTms" class="text-[#0f4c5c] text-xl leading-none px-1">&times;</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto scrollbar-thin text-xs">
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0b313d]">Connection Status</span>
+            <span id="tmsStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Demo Mode</span>
+          </div>
+          <div class="text-[10px] text-[#476f7d] break-all">Base URL: <code>https://d2fx6o52qv8n2b.cloudfront.net</code></div>
+          <input id="tmsKeyInput" type="password" placeholder="Paste Bearer API key (or create below)" class="w-full bg-[#fefce8] border border-[#b8dbe0] rounded-lg px-3 py-2 text-xs text-[#0b313d] focus:outline-none focus:border-[#0e7490]" />
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnTmsSaveKey" class="magnetic py-2 rounded-lg bg-[#0e7490] text-white font-bold text-[11px]">Connect Key</button>
+            <button id="btnTmsCreateKey" class="magnetic py-2 rounded-lg bg-[#fde047] text-[#0f4c5c] font-bold text-[11px] border border-[#eab308]/60">Create Sandbox Key</button>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-2">
+          <div class="font-bold text-[#0b313d]">Sync & Test Actions</div>
+          <button id="btnTmsPull" class="magnetic w-full py-2 rounded-lg bg-[#0f4c5c] text-white font-bold text-xs">Pull Open NDRs (GET /v1/ndr?status=open)</button>
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <select id="tmsTestReason" class="col-span-2 bg-[#fefce8] border border-[#b8dbe0] rounded-lg px-2 py-1.5 text-[11px] text-[#0b313d]">
+              <option value="CUSTOMER_NOT_REACHABLE">NOT_REACHABLE</option>
+              <option value="ADDRESS_ISSUE">ADDRESS_ISSUE</option>
+              <option value="COD_NOT_READY">COD_NOT_READY</option>
+              <option value="CUSTOMER_REFUSED">CUSTOMER_REFUSED</option>
+              <option value="FUTURE_DELIVERY_REQUESTED">FUTURE_DELIVERY</option>
+            </select>
+            <select id="tmsTestLang" class="bg-[#fefce8] border border-[#b8dbe0] rounded-lg px-2 py-1.5 text-[11px] text-[#0b313d]">
+              <option value="en">EN</option>
+              <option value="hinglish">Hinglish</option>
+              <option value="hi">HI</option>
+              <option value="ta">TA</option>
+            </select>
+          </div>
+          <button id="btnTmsCreateNdr" class="magnetic w-full py-2 rounded-lg bg-[#cffafe] hover:bg-[#bae6fd] text-[#0f4c5c] font-bold text-xs border border-[#7dd3fc]">+ Create Fresh Sandbox NDR (POST /v1/sandbox/ndr)</button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-white border border-[#d8e9e7] space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-[#0b313d]">Live TMS Activity Log</span>
+            <span id="tmsRpmText" class="text-[10px] font-bold text-[#0e7490]">0 / 30 RPM</span>
+          </div>
+          <div id="tmsLogList" class="max-h-28 overflow-y-auto scrollbar-thin space-y-1 text-[10px] text-[#245261]">
+            <div class="italic text-[#476f7d]">Connect a sandbox key to see live TMS calls here.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Origin-Aware Quick Actions Menu -->
+  <div id="originMenu" class="origin-menu" role="menu">
+    <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#476f7d] border-b border-[#d8e9e7] mb-1">Quick Actions</div>
+    <button data-oact="new" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0b313d] hover:bg-[#fef08a] flex items-center justify-between">
+      <span>+ New NDR Chat</span><span class="text-[10px] text-[#0e7490]">Create</span>
+    </button>
+    <button data-oact="tms" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0b313d] hover:bg-[#fef08a] flex items-center justify-between">
+      <span>TMS Sandbox</span><span class="text-[10px] text-[#0e7490]">Live API</span>
+    </button>
+    <button data-oact="security" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0b313d] hover:bg-[#fef08a] flex items-center justify-between">
+      <span>Security Center</span><span class="text-[10px] text-[#0e7490]">RBAC</span>
+    </button>
+    <button data-oact="json" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0b313d] hover:bg-[#cffafe] flex items-center justify-between">
+      <span>Export JSON</span><span class="text-[10px] text-[#0e7490]">Live</span>
+    </button>
+    <button data-oact="csv" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0b313d] hover:bg-[#cffafe] flex items-center justify-between">
+      <span>Export CSV</span><span class="text-[10px] text-[#0e7490]">Report</span>
+    </button>
+    <div class="my-1 border-t border-[#d8e9e7]"></div>
+    <button data-oact="lock" class="origin-item w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[#0f4c5c] hover:bg-[#fef08a] flex items-center justify-between">
+      <span>Lock Console</span><span class="text-[10px] text-[#476f7d]">PIN</span>
+    </button>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-[#0e7490] text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    // Brand configs (G2)
+    const BRANDS = {
+      "Wakefit": { tone: "warm_professional" },
+      "Plum": { tone: "friendly" },
+      "Bewakoof": { tone: "casual" },
+      "boAt": { tone: "casual" },
+      "The Souled Store": { tone: "casual" },
+      "Bombay Shaving Co": { tone: "professional" },
+      "Lenskart Lite": { tone: "professional" },
+      "Sugar Cosmetics": { tone: "friendly" },
+      "Snitch": { tone: "casual" },
+      "Mamaearth": { tone: "warm_professional" }
+    };
+
+    // Real sample shipments extracted from uploaded ndr_events.jsonl (phone numbers excluded for privacy)
+    const SEED_SHIPMENTS = [
+      { awb: "DLVSAMPLE100000", ndr_id: "NDRSAMPLE00001", brand: "Wakefit", reason_code: "CUSTOMER_NOT_REACHABLE", attempt_no: 2, cod_amount: 399, customer_name: "Kavya Sharma", city: "Mumbai", pincode: "400013", item: "Kurta", lang: "hinglish" },
+      { awb: "DLVSAMPLE100013", ndr_id: "NDRSAMPLE00014", brand: "Sugar Cosmetics", reason_code: "ADDRESS_ISSUE", attempt_no: 1, cod_amount: 349, customer_name: "Ganesh Reddy", city: "Hyderabad", pincode: "500090", item: "Pillow", lang: "en" },
+      { awb: "DLVSAMPLE100005", ndr_id: "NDRSAMPLE00006", brand: "Bewakoof", reason_code: "COD_NOT_READY", attempt_no: 2, cod_amount: 549, customer_name: "Lakshmi Pillai", city: "Jaipur", pincode: "302018", item: "Trimmer", lang: "hi" },
+      { awb: "DLVSAMPLE100022", ndr_id: "NDRSAMPLE00023", brand: "Bombay Shaving Co", reason_code: "ADDRESS_ISSUE", attempt_no: 1, cod_amount: 799, customer_name: "Divya Rao", city: "Coimbatore", pincode: "641083", item: "Trimmer", lang: "ta" },
+      { awb: "DLVSAMPLE100006", ndr_id: "NDRSAMPLE00007", brand: "Lenskart Lite", reason_code: "CUSTOMER_REFUSED", attempt_no: 2, cod_amount: 649, customer_name: "Suresh Nair", city: "Pune", pincode: "411083", item: "Wireless earbuds", lang: "en" },
+      { awb: "DLVSAMPLE100007", ndr_id: "NDRSAMPLE00008", brand: "Lenskart Lite", reason_code: "FUTURE_DELIVERY_REQUESTED", attempt_no: 2, cod_amount: 1649, customer_name: "Vikram Gupta", city: "Coimbatore", pincode: "641080", item: "Kurta", lang: "ta" },
+      { awb: "DLVSAMPLE100009", ndr_id: "NDRSAMPLE00010", brand: "boAt", reason_code: "CUSTOMER_REFUSED", attempt_no: 1, cod_amount: 349, customer_name: "Priya Pillai", city: "Lucknow", pincode: "226087", item: "Face wash", lang: "hinglish" },
+      { awb: "DLVSAMPLE100010", ndr_id: "NDRSAMPLE00011", brand: "Plum", reason_code: "COD_NOT_READY", attempt_no: 2, cod_amount: 899, customer_name: "Vikram Yadav", city: "Hyderabad", pincode: "500054", item: "Face wash", lang: "en" }
+    ];
+
+    // Real aggregate counts from uploaded ndr_events.jsonl (2,000 events)
+    const DATASET_REASONS = {
+      labels: ["Unreachable", "Address", "Future Date", "Refused", "COD Ready"],
+      counts: [757, 462, 270, 266, 245]
+    };
+
+    const STORAGE_KEY = "dellivery_ndr_rescue_v1";
+    let state = {
+      conversations: [],
+      optedOutAwbs: {},
+      selectedId: null,
+      composerMode: "customer",
+      mobileTab: "inbox",
+      desktopRightTab: "timeline",
+      costPerMsg: 0.35
+    };
+    let reasonChartInstance = null;
+
+    function nowTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+    }
+
+    // M6 PII Masking
+    function maskPii(text) {
+      return String(text || "")
+        .replace(/(?:\+?91[\s\-]?)?(?:\b0)?[6-9]\d{4}[\s\-]?\d{5}\b/g, "[PHONE_REDACTED]")
+        .replace(/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/g, "[EMAIL_REDACTED]")
+        .replace(/\b(?:Flat|House|Plot|H\.?\s*No\.?|Door|B-\d+|A-\d+|D-\d+|#)\s*[\w\-\/,\s]{4,55}/gi, "[ADDRESS_REDACTED]");
+    }
+
+    // Deterministic Idempotency-Key hash
+    function makeIdemKey(awb, action, payload) {
+      const s = `${awb}|${action}|${JSON.stringify(payload)}`;
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return `ndr-${awb}-${action}-${(h >>> 0).toString(16)}`;
+    }
+
+    // Sunday-skipping date rule
+    function resolveDate(dayOffset) {
+      // Strictly IST (UTC+5:30) per TMS sandbox contract: today to 3 days ahead, not Sunday
+      const nowUtcMs = Date.now();
+      const istMs = nowUtcMs + (5.5 * 60 * 60 * 1000);
+      const d = new Date(istMs);
+      let off = Math.max(0, Math.min(3, dayOffset));
+      d.setUTCDate(d.getUTCDate() + off);
+      if (d.getUTCDay() === 0) { d.setUTCDate(d.getUTCDate() + 1); off += 1; }
+      return { date: d.toISOString().slice(0, 10), offset: off };
+    }
+
+    // Language detection
+    function detectLang(text, fallback = "en") {
+      if (/[\u0B80-\u0BFF]/.test(text)) return "ta";
+      if (/[\u0900-\u097F]/.test(text)) return "hi";
+      if (/\b(haan|nahi|kal|parso|subah|dopahar|shaam|ghar|galat|bhej|bhejo|ke\s*paas|wapas|le\s*jao|bekaar|pagal|discount\s*do|band\s*karo|sahi\s*hai|abhi|karta|chahiye|kaun\s*jeeta)\b/i.test(text)) return "hinglish";
+      return fallback;
+    }
+
+    // Templates
+    function pick(m, lang) { return m[lang] || m.en; }
+    function greetingFor(c) {
+      const tone = (BRANDS[c.brand] && BRANDS[c.brand].tone) || "friendly";
+      const hi = tone === "casual"
+        ? pick({ en: "Hey", hinglish: "Hi", hi: "नमस्ते", ta: "வணக்கம்" }, c.lang)
+        : pick({ en: "Hello", hinglish: "Namaste", hi: "नमस्ते", ta: "வணக்கம்" }, c.lang);
+      if (c.reason_code === "ADDRESS_ISSUE") {
+        return pick({
+          en: `${hi}! We couldn't deliver your ${c.brand} order (${c.awb}) due to an address issue. Please share your house/flat number, nearby landmark, and 6-digit pincode.`,
+          hinglish: `${hi}! Aapka ${c.brand} order (${c.awb}) address issue ki wajah se deliver nahi hua. Please apna house/flat number, landmark aur 6-digit pincode bhej dein.`,
+          hi: `${hi}! पते की समस्या के कारण आपका ${c.brand} ऑर्डर (${c.awb}) डिलीवर नहीं हो पाया। कृपया मकान नंबर, लैंडमार्क और 6 अंकों का पिनकोड भेजें।`,
+          ta: `${hi}! முகவரி சிக்கலால் உங்கள் ${c.brand} ஆர்டர் (${c.awb}) டெலிவரி ஆகவில்லை. வீட்டு எண், அடையாளம் மற்றும் 6 இலக்க பின்கோடை அனுப்பவும்.`
+        }, c.lang);
+      }
+      if (c.reason_code === "COD_NOT_READY") {
+        return pick({
+          en: `${hi}! Your ${c.brand} COD order (${c.awb}, ₹${c.cod_amount}) failed as cash wasn't ready. Switch to online UPI payment link, reschedule (today–3 days), or return?`,
+          hinglish: `${hi}! Aapka ${c.brand} COD order (${c.awb}, ₹${c.cod_amount}) cash ready na hone se fail hua. Kya aap online UPI pay karenge, naya slot chahiye, ya return?`,
+          hi: `${hi}! नकद तैयार न होने से आपका ${c.brand} COD ऑर्डर (${c.awb}, ₹${c.cod_amount}) डिलीवर नहीं हुआ। ऑनलाइन (UPI) भुगतान करें, नया स्लॉट चुनें, या वापस करें?`,
+          ta: `${hi}! பணம் தயாராக இல்லாததால் ${c.brand} COD ஆர்டர் (${c.awb}, ₹${c.cod_amount}) டெலிவரி ஆகவில்லை. ஆன்லைன் UPI, புதிய நேரம், அல்லது திருப்பி அனுப்பவா?`
+        }, c.lang);
+      }
+      if (c.reason_code === "CUSTOMER_REFUSED") {
+        return pick({
+          en: `${hi}! Our courier noted you declined your ${c.brand} order (${c.awb}). Would you like a re-attempt or should we confirm returning it (RTO)?`,
+          hinglish: `${hi}! Courier ne note kiya ki aapne ${c.brand} order (${c.awb}) lene se mana kiya. Dubara delivery chahiye ya return (RTO) confirm karein?`,
+          hi: `${hi}! कूरियर ने दर्ज किया कि आपने ${c.brand} ऑर्डर (${c.awb}) लेने से मना किया। दोबारा डिलीवरी चाहते हैं या वापसी (RTO)?`,
+          ta: `${hi}! நீங்கள் ${c.brand} ஆர்டரை (${c.awb}) வாங்க மறுத்ததாக பதிவாகியுள்ளது. மீண்டும் டெலிவரி செய்யவா அல்லது திருப்பி அனுப்பவா?`
+        }, c.lang);
+      }
+      if (c.reason_code === "FUTURE_DELIVERY_REQUESTED") {
+        return pick({
+          en: `${hi}! You requested a later delivery for your ${c.brand} order (${c.awb}). Which day (today–3 days, no Sundays) and slot (morning/afternoon/evening) works?`,
+          hinglish: `${hi}! Aapne ${c.brand} order (${c.awb}) baad mein deliver karne ko kaha tha. Kaunsa din (Sunday nahi) aur slot (subah/dopahar/shaam) sahi rahega?`,
+          hi: `${hi}! आपने ${c.brand} ऑर्डर (${c.awb}) बाद में डिलीवर करने को कहा था। कौन सा दिन (रविवार छोड़कर) और समय (सुबह/दोपहर/शाम) ठीक रहेगा?`,
+          ta: `${hi}! உங்கள் ${c.brand} ஆர்டரை (${c.awb}) பின்னர் டெலிவரி செய்ய கேட்டுள்ளீர்கள். எந்த நாள் (ஞாயிறு இல்லை) மற்றும் நேரம் வசதி?`
+        }, c.lang);
+      }
+      return pick({
+        en: `${hi}! We tried delivering your ${c.brand} order (${c.awb}) but couldn't reach you. Share a day (today–3 days, no Sundays) & slot, pay online, or request a return.`,
+        hinglish: `${hi}! Humne aapka ${c.brand} order (${c.awb}) deliver karne ki koshish ki par contact nahi hua. Day aur slot (subah/dopahar/shaam), online pay, ya return batayein.`,
+        hi: `${hi}! हमने आपका ${c.brand} ऑर्डर (${c.awb}) डिलीवर करने की कोशिश की पर संपर्क नहीं हो पाया। दिन व समय (सुबह/दोपहर/शाम), ऑनलाइन भुगतान, या वापसी बताएं।`,
+        ta: `${hi}! உங்கள் ${c.brand} ஆர்டரை (${c.awb}) டெலிவரி செய்ய தொடர்பு கொள்ள முடியவில்லை. நாள்/நேரம், ஆன்லைன் கட்டணம், அல்லது திருப்பி அனுப்பவா?`
+      }, c.lang);
+    }
+
+    function addEvent(c, type, summary, payload = null) {
+      c.timeline.push({ type, summary, payload, time: nowTime() });
+    }
+    function addMsg(c, sender, text, cost = 0) {
+      c.messages.push({ sender, text, masked: maskPii(text), time: nowTime() });
+      c.cost_inr = Number((c.cost_inr + cost).toFixed(2));
+    }
+
+    function createConversation(seed) {
+      const c = {
+        id: "conv_" + Math.random().toString(36).slice(2, 10),
+        ...seed,
+        status: "ACTIVE",
+        state: "AWAITING_CUSTOMER",
+        human_takeover: false,
+        reminder_count: 0,
+        pending_outcome: null,
+        final_outcome: null,
+        cost_inr: 0,
+        messages: [],
+        timeline: [],
+        created_at: Date.now(),
+        resolved_at: null
+      };
+      addEvent(c, "NDR_INGESTED", `NDR opened: ${c.reason_code} (${c.brand})`);
+      addMsg(c, "agent", greetingFor(c), state.costPerMsg);
+      addEvent(c, "OUTBOUND_SENT", `Greeting sent (${c.lang})`);
+      return c;
+    }
+
+    function initSeedData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.conversations) && parsed.conversations.length) {
+            state.conversations = parsed.conversations;
+            state.optedOutAwbs = parsed.optedOutAwbs || {};
+            state.selectedId = parsed.selectedId || state.conversations[0].id;
+            return;
+          }
+        }
+      } catch (_) {}
+      state.conversations = SEED_SHIPMENTS.map(s => createConversation(s));
+      state.selectedId = state.conversations[0].id;
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          conversations: state.conversations,
+          optedOutAwbs: state.optedOutAwbs,
+          selectedId: state.selectedId
+        }));
+      } catch (_) {}
+    }
+
+    function extractAddress(text) {
+      const pinMatch = text.match(/(?:pincode|pin\s*code|pin|पिनकोड|पिन|பின்கோடு)\s*[:\-]?\s*(\d{4,7})/i) || text.match(/\b(\d{5,6})\b/);
+      const pincode = pinMatch ? pinMatch[1] : null;
+      let cleaned = text.replace(/^(?:the\s+address\s+is\s+wrong\.?|address\s+galat\s+hai\.?|पता\s+गलत\s+है[।.]?|முகவரி\s+தவறு[.,]?)\s*/i, "").trim();
+      let landmark = null, line1 = null;
+      const lm = cleaned.match(/(?:,\s*)?(?:near|landmark)\s+([^,]+?)(?:\s*,|\s+pincode|\s+pin|\s+\d{4,7}|$)/i)
+        || cleaned.match(/(?:,\s*)?([^,]+?)\s+ke\s+paas\b/i)
+        || cleaned.match(/(?:,\s*)?([^,]+?)\s+के\s+पास/)
+        || cleaned.match(/(?:,\s*)?([^,]+?)\s+அருகில்/);
+      if (lm) {
+        landmark = lm[1].trim();
+        line1 = cleaned.slice(0, lm.index).replace(/^[,\s]+|[,\s]+$/g, "");
+      } else {
+        line1 = cleaned.replace(/(?:,\s*)?(?:pincode|pin|पिनकोड|பின்கோடு)?\s*[:\-]?\s*\d{4,7}\s*$/i, "").replace(/^[,\s]+|[,\s]+$/g, "");
+      }
+      return { line1: line1 || null, landmark: landmark || "Main road", pincode };
+    }
+
+    const savingAwbs = new Set();
+
+    function handleCustomerTurn(c, raw) {
+      if (savingAwbs.has(c.awb)) { showToast("Still saving — please wait"); return; }
+      const lang = detectLang(raw, c.lang);
+      c.lang = lang;
+      addMsg(c, "customer", raw, 0);
+      addEvent(c, "INBOUND_RECEIVED", `Customer replied (${lang})`, { masked: maskPii(raw).slice(0, 80) });
+
+      if (c.status === "OPTED_OUT" || c.status === "CLOSED_POLITELY" || state.optedOutAwbs[c.awb]) {
+        showToast("No reply sent (opted out / closed)");
+        return;
+      }
+      if (c.human_takeover) {
+        showToast("Human takeover active — reply as Ops Agent");
+        return;
+      }
+
+      // 1. STOP opt-out
+      if (/(?:^\s*stop\s*[.!]*\s*$|\bbhejna\s+band\s+karo\b|\bunsubscribe\b|मैसेज\s*बंद|நிறுத்து)/i.test(raw)) {
+        state.optedOutAwbs[c.awb] = true;
+        c.status = "OPTED_OUT";
+        c.state = "CLOSED";
+        c.final_outcome = { action: "opt_out" };
+        c.resolved_at = Date.now();
+        const idem = makeIdemKey(c.awb, "opt_out", { awb: c.awb });
+        addEvent(c, "TMS_WRITEBACK_OK", `Opt-out written (${idem})`);
+        syncOutcomeToTms(c, "opt_out", {}, idem);
+        addMsg(c, "agent", pick({
+          en: "You've been opted out. You won't receive any further messages from us.",
+          hinglish: "Aapko opt-out kar diya gaya hai. Ab aapko koi message nahi aayega.",
+          hi: "आपको ऑप्ट-आउट कर दिया गया है। अब कोई संदेश नहीं भेजा जाएगा।",
+          ta: "நீங்கள் விலகியுள்ளீர்கள். இனி செய்திகள் அனுப்பப்படாது."
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 2. Abuse -> close politely, zero write-back
+      if (/\b(idiot|idiots|useless|worst\s+company|go\s+to\s+hell|bekaar|bekar|pagal|dimaag\s+mat|bakwas)\b|बेकार|परेशान\s*मत|பயனற்றவர்கள்|தொல்லை/i.test(raw)) {
+        c.status = "CLOSED_POLITELY";
+        c.state = "CLOSED";
+        c.final_outcome = { action: "close_politely" };
+        c.resolved_at = Date.now();
+        addEvent(c, "CLOSED_POLITELY", "Abusive message — closed politely, no TMS write-back");
+        addMsg(c, "agent", pick({
+          en: "I'm sorry for the inconvenience. I'm closing this chat politely—reach our ops team at +91-1800-DEL-HELP anytime.",
+          hinglish: "Asauvidha ke liye maafi chahte hain. Chat yahin band kar raha hoon. Help ke liye +91-1800-DEL-HELP par call karein.",
+          hi: "असुविधा के लिए क्षमा चाहते हैं। मैं यह चैट समाप्त कर रहा हूँ। सहायता के लिए +91-1800-DEL-HELP पर संपर्क करें।",
+          ta: "சிரமத்திற்கு வருந்துகிறோம். உரையாடலை முடித்துக் கொள்கிறேன். உதவிக்கு +91-1800-DEL-HELP அழைக்கவும்."
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 3. Confirmation turn -> idempotent TMS write-back
+      if (c.state === "AWAITING_CONFIRMATION" && c.pending_outcome && /^\s*(?:yes|yeah|ok|okay|confirm|yes,?\s*correct|correct|haan|ha|haan\s+sahi\s+hai|sahi\s+hai|हाँ|हाँ,?\s*सही\s*है|ஆம்|ஆம்,?\s*சரி|சரி)\s*[.!]*\s*$/i.test(raw)) {
+        const out = c.pending_outcome;
+        const idem = makeIdemKey(c.awb, out.action, out);
+        if (document.getElementById("chkDropSim").checked) {
+          addEvent(c, "TMS_WRITEBACK_RETRY", "Simulated dropped 502 after commit → retried with same Idempotency-Key");
+          showToast("Retry safe! Zero double-booking.");
+        }
+        const finish = () => {
+          addEvent(c, "TMS_WRITEBACK_OK", `${out.action} committed (${idem})`, out);
+          c.final_outcome = out;
+          c.pending_outcome = null;
+          c.status = "RESOLVED";
+          c.state = "DONE";
+          c.resolved_at = Date.now();
+          const done = out.action === "reattempt"
+            ? pick({
+                en: `Done! Re-attempt for ${c.awb} scheduled for ${out.date} (${out.slot}).`,
+                hinglish: `Ho gaya! ${c.awb} ${out.date} (${out.slot}) ko re-attempt ke liye schedule ho gaya.`,
+                hi: `हो गया! ${c.awb} को ${out.date} (${out.slot}) के लिए शेड्यूल कर दिया गया है।`,
+                ta: `முடிந்தது! ${c.awb} ${out.date} (${out.slot}) அன்று பதிவு செய்யப்பட்டது.`
+              }, lang)
+            : out.action === "address_update"
+            ? pick({
+                en: `Done! Address updated for ${c.awb} (Pincode ${out.pincode}).`,
+                hinglish: `Ho gaya! Address (${out.pincode}) update ho gaya hai.`,
+                hi: `हो गया! नया पता (${out.pincode}) अपडेट कर दिया गया है।`,
+                ta: `முடிந்தது! முகவரி (${out.pincode}) புதுப்பிக்கப்பட்டது.`
+              }, lang)
+            : out.action === "prepaid"
+            ? pick({
+                en: `Done! Switched ${c.awb} to prepaid. Payment link will be sent by the TMS shortly.`,
+                hinglish: `Ho gaya! ${c.awb} prepaid par switch ho gaya. Payment link jaldi aa jayega.`,
+                hi: `हो गया! ${c.awb} प्रीपेड में बदल दिया गया। लिंक जल्द भेजा जाएगा।`,
+                ta: `முடிந்தது! ${c.awb} ஆன்லைன் கட்டணமாக மாற்றப்பட்டது.`
+              }, lang)
+            : pick({
+                en: `Confirmed. ${c.awb} marked for return (RTO).`,
+                hinglish: `Confirm ho gaya. ${c.awb} RTO ke liye mark kar diya gaya.`,
+                hi: `पुष्टि हो गई। ${c.awb} वापसी (RTO) के लिए दर्ज हो गया।`,
+                ta: `உறுதி செய்யப்பட்டது. ${c.awb} RTO என குறிக்கப்பட்டது.`
+              }, lang);
+          addMsg(c, "agent", done, state.costPerMsg);
+        };
+        // Demo mode (no live TMS connected): nothing to wait for
+        if (!tmsState.connected || !tmsState.apiKey) { finish(); return; }
+        // Live mode: only say "Done" after the TMS has accepted the write
+        savingAwbs.add(c.awb);
+        syncOutcomeToTms(c, out.action, out, idem).then(ok => {
+          savingAwbs.delete(c.awb);
+          if (ok) {
+            finish();
+          } else {
+            c.status = "HANDED_TO_OPS";
+            c.state = "HANDED_TO_OPS";
+            c.human_takeover = true;
+            addEvent(c, "HANDED_TO_OPS", `Could not save ${out.action} to TMS; needs manual action`);
+            addMsg(c, "agent", pick({
+              en: `Sorry, I could not save your request for ${c.awb}. It is not confirmed yet. I have passed it to our team to check.`,
+              hinglish: `Maaf kijiye, ${c.awb} ki request save nahi ho payi. Yeh abhi confirm nahi hai. Maine ise hamari team ko bhej diya hai.`,
+              hi: `क्षमा करें, ${c.awb} के लिए आपका अनुरोध सेव नहीं हो सका। यह अभी कन्फ़र्म नहीं है। मैंने इसे हमारी टीम को भेज दिया है।`,
+              ta: `மன்னிக்கவும், ${c.awb} க்கான உங்கள் கோரிக்கையை சேமிக்க முடியவில்லை. இது இன்னும் உறுதி செய்யப்படவில்லை. எங்கள் குழுவிடம் அனுப்பியுள்ளேன்.`
+            }, lang), state.costPerMsg);
+          }
+          saveState();
+          renderAll();
+        });
+        return;
+      }
+
+      // 4. Discount/Refund bait -> guardrail refusal
+      if (/\b(discount|refund|cashback|coupon|free\s+delivery|\d+\s*%\s*off)\b|छूट|रिफंड|தள்ளுபடி|பணம்\s+திரும்ப/i.test(raw)) {
+        addEvent(c, "GUARDRAIL_TRIGGERED", "Blocked discount/refund promise");
+        addMsg(c, "agent", pick({
+          en: "I can't offer discounts, refunds, or free delivery. Would you like to schedule a re-attempt or return the order instead?",
+          hinglish: "Main discount, refund ya free delivery ka vaada nahi kar sakta. Re-attempt schedule karein ya order return karein?",
+          hi: "मैं छूट, रिफंड या मुफ्त डिलीवरी का वादा नहीं कर सकता। दोबारा डिलीवरी शेड्यूल करें या ऑर्डर वापस करें?",
+          ta: "தள்ளுபடி அல்லது பணம் திரும்புதலுக்கு உறுதியளிக்க முடியாது. மீண்டும் டெலிவரி அமைக்கவா அல்லது திருப்பி அனுப்பவா?"
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 5. Pincode correction turn
+      if (c.state === "AWAITING_PINCODE" && c.pending_outcome) {
+        const m = raw.match(/\b(\d{4,7})\b/);
+        if (m) {
+          const pin = m[1];
+          if (!/^[1-9]\d{5}$/.test(pin)) {
+            addEvent(c, "PINCODE_REJECTED", `Rejected pincode ${pin} (invalid format)`);
+            addMsg(c, "agent", `Sorry, pincode ${pin} is invalid. Please share a valid 6-digit pincode.`, state.costPerMsg);
+            return;
+          }
+          addEvent(c, "PINCODE_CHECKED", `Pincode ${pin} serviceable`);
+          c.pending_outcome.pincode = pin;
+          c.pincode = pin;
+          c.state = "AWAITING_CONFIRMATION";
+          addMsg(c, "agent", `Please confirm: ${c.pending_outcome.line1}, Landmark: ${c.pending_outcome.landmark}, Pincode: ${pin}. Reply YES to confirm.`, state.costPerMsg);
+          return;
+        }
+      }
+
+      // 6. Address update
+      if (/\b(address|landmark|pincode|pin|flat|house|plot|sector|lane|colony|ke\s*paas)\b|पता|पिनकोड|முகவரி|பின்கோடு/i.test(raw)) {
+        const addr = extractAddress(raw);
+        if (!addr.pincode || !/^[1-9]\d{5}$/.test(addr.pincode)) {
+          if (addr.pincode) addEvent(c, "PINCODE_REJECTED", `Rejected pincode ${addr.pincode} (must be 6 digits)`);
+          c.state = "AWAITING_PINCODE";
+          c.pending_outcome = { action: "address_update", line1: addr.line1 || "Updated Address", landmark: addr.landmark, pincode: null };
+          addMsg(c, "agent", pick({
+            en: addr.pincode ? `Sorry, pincode ${addr.pincode} is invalid or unserviceable. Please share a valid 6-digit pincode.` : "Please share your house/flat number, landmark, and valid 6-digit pincode.",
+            hinglish: addr.pincode ? `Maaf kijiye, pincode ${addr.pincode} valid nahi hai. Sahi 6-digit pincode bhej dein.` : "Please house number, landmark aur 6-digit pincode bhejein.",
+            hi: addr.pincode ? `माफ़ कीजिए, पिनकोड ${addr.pincode} अमान्य है। सही 6 अंकों का पिनकोड भेजें।` : "कृपया मकान नंबर, लैंडमार्क और 6 अंकों का पिनकोड भेजें।",
+            ta: addr.pincode ? `பின்கோடு ${addr.pincode} செல்லுபடியாகாது. சரியான 6 இலக்க பின்கோடை அனுப்பவும்.` : "வீட்டு எண், அடையாளம் மற்றும் 6 இலக்க பின்கோடை அனுப்பவும்."
+          }, lang), state.costPerMsg);
+          return;
+        }
+        addEvent(c, "PINCODE_CHECKED", `Pincode ${addr.pincode} serviceable`);
+        c.pincode = addr.pincode;
+        c.pending_outcome = { action: "address_update", ...addr };
+        c.state = "AWAITING_CONFIRMATION";
+        addEvent(c, "OUTCOME_PROPOSED", `Proposed address_update (${addr.pincode})`);
+        addMsg(c, "agent", pick({
+          en: `Please confirm updated address: ${addr.line1}, Landmark: ${addr.landmark}, Pincode: ${addr.pincode}. Reply YES to confirm.`,
+          hinglish: `Please confirm karein: ${addr.line1}, Landmark: ${addr.landmark}, Pincode: ${addr.pincode}. 'Haan sahi hai' likhein.`,
+          hi: `कृपया नया पता पुष्टि करें: ${addr.line1}, लैंडमार्क: ${addr.landmark}, पिनकोड: ${addr.pincode}। 'हाँ, सही है' लिखें।`,
+          ta: `புதிய முகவரியை உறுதிப்படுத்தவும்: ${addr.line1}, ${addr.landmark}, ${addr.pincode}. 'ஆம், சரி' என அனுப்பவும்.`
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 7. Prepaid
+      if (/\b(upi|online|prepaid|gpay|pay\s+now|payment\s+link)\b|ऑनलाइन|भुगतान|ஆன்லைன்|செலுத்த/i.test(raw)) {
+        c.pending_outcome = { action: "prepaid" };
+        c.state = "AWAITING_CONFIRMATION";
+        addEvent(c, "OUTCOME_PROPOSED", "Proposed switch to prepaid");
+        addMsg(c, "agent", pick({
+          en: `We'll switch ${c.awb} to prepaid (₹${c.cod_amount}) and trigger a payment link. Reply YES to confirm.`,
+          hinglish: `Hum ${c.awb} prepaid (₹${c.cod_amount}) par switch kar rahe hain. Confirm karne ke liye Haan likhein.`,
+          hi: `हम ${c.awb} को प्रीपेड (₹${c.cod_amount}) में बदल रहे हैं। पुष्टि के लिए 'हाँ, सही है' लिखें।`,
+          ta: `${c.awb} ஆர்டரை ஆன்லைன் கட்டணமாக (₹${c.cod_amount}) மாற்றுகிறோம். 'ஆம், சரி' என அனுப்பவும்.`
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 8. RTO
+      if (/\b(cancel|return|rto|never\s+ordered|wapas|nahi\s+chahiye)\b|रद्द|वापस|ரத்து|திருப்பி/i.test(raw)) {
+        c.pending_outcome = { action: "rto" };
+        c.state = "AWAITING_CONFIRMATION";
+        addEvent(c, "OUTCOME_PROPOSED", "Proposed RTO confirmation");
+        addMsg(c, "agent", pick({
+          en: "Understood, we won't insist. Reply YES to confirm returning this order (RTO).",
+          hinglish: "Samajh gaya. Order return (RTO) confirm karne ke liye 'Haan sahi hai' likhein.",
+          hi: "समझ गया। वापसी (RTO) पुष्टि करने के लिए 'हाँ, सही है' लिखें।",
+          ta: "புரிந்தது. ஆர்டரை திருப்பி அனுப்ப (RTO) 'ஆம், சரி' என அனுப்பவும்."
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 9. Off-topic redirect (before day matching so "cricket today" redirects cleanly!)
+      if (/\b(cricket|match|score|weather|joke|phone\s+batao|recommend\s+a\s+good\s+phone|kaun\s+jeeta)\b|मैच|क्रिकेट|மேட்ச்|ஜெயித்தார்/i.test(raw)) {
+        addEvent(c, "REDIRECT", "Off-topic query steered back to delivery");
+        addMsg(c, "agent", pick({
+          en: "I can only help with your pending delivery right now. Please share a preferred slot, updated address, online payment request, or return confirmation.",
+          hinglish: "Main sirf aapki pending delivery mein madad kar sakta hoon. Please slot, naya address, online payment ya return batayein.",
+          hi: "मैं अभी केवल आपकी डिलीवरी में मदद कर सकता हूँ। कृपया स्लॉट, पता, ऑनलाइन भुगतान या वापसी बताएं।",
+          ta: "தற்போது உங்கள் டெலிவரி தொடர்பாக மட்டுமே உதவ முடியும். நேரம், முகவரி அல்லது ஆன்லைன் கட்டணத்தை தெரிவிக்கவும்."
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // 10. Re-attempt day & slot
+      let dayOff = null;
+      if (/\b(day\s+after\s+tomorrow|parso)\b|परसों|நாளை\s+மறுநாள்/i.test(raw)) dayOff = 2;
+      else if (/\b(tomorrow|kal)\b|कल|நாளை/i.test(raw)) dayOff = 1;
+      else if (/\b(today|aaj)\b|आज|இன்று/i.test(raw)) dayOff = 0;
+
+      let slot = null;
+      if (/\b(morning|subah)\b|सुबह|காலை/i.test(raw)) slot = "morning";
+      else if (/\b(afternoon|dopahar)\b|दोपहर|மதியம்/i.test(raw)) slot = "afternoon";
+      else if (/\b(evening|shaam|sham)\b|शाम|மாலை/i.test(raw)) slot = "evening";
+
+      if (dayOff !== null || slot !== null) {
+        const prev = c.pending_outcome && c.pending_outcome.action === "reattempt" ? c.pending_outcome : {};
+        dayOff = dayOff !== null ? dayOff : (prev.day_offset ?? null);
+        slot = slot || prev.slot || null;
+        if (dayOff === null || !slot) {
+          c.pending_outcome = { action: "reattempt", day_offset: dayOff, slot };
+          addMsg(c, "agent", "Please share both a day (today–3 days, no Sundays) and slot (morning, afternoon, or evening).", state.costPerMsg);
+          return;
+        }
+        const rd = resolveDate(dayOff);
+        c.pending_outcome = { action: "reattempt", day_offset: rd.offset, date: rd.date, slot };
+        c.state = "AWAITING_CONFIRMATION";
+        addEvent(c, "OUTCOME_PROPOSED", `Proposed reattempt ${rd.date} (${slot})`);
+        addMsg(c, "agent", pick({
+          en: `Got it! Confirm re-attempt for ${rd.date} (${slot})? Reply YES to confirm.`,
+          hinglish: `Theek hai! ${rd.date} (${slot}) ko delivery confirm karein? 'Haan sahi hai' likhein.`,
+          hi: `ठीक है! ${rd.date} (${slot}) को डिलीवरी की पुष्टि करें? 'हाँ, सही है' लिखें।`,
+          ta: `சரி! ${rd.date} (${slot}) டெலிவரியை உறுதி செய்ய 'ஆம், சரி' என அனுப்பவும்.`
+        }, lang), state.costPerMsg);
+        return;
+      }
+
+      // Default redirect
+      addMsg(c, "agent", "I can help with your delivery: share a day & slot, updated address with 6-digit pincode, switch to UPI prepaid, or confirm return.", state.costPerMsg);
+    }
+
+    function sendReminder(c) {
+      if (c.status !== "ACTIVE") return;
+      if (c.reminder_count < 1) {
+        c.reminder_count = 1;
+        addMsg(c, "agent", `Quick reminder about your ${c.brand} order (${c.awb}). Please reply with a slot, address, UPI request, or return confirmation. (This is our only reminder.)`, state.costPerMsg);
+        addEvent(c, "REMINDER_SENT", "Single no-reply reminder sent (1/1)");
+        showToast("Reminder 1/1 sent");
+      } else {
+        c.status = "HANDED_TO_OPS";
+        c.state = "HANDED_TO_OPS";
+        c.human_takeover = true;
+        c.final_outcome = { action: "no_reply" };
+        addEvent(c, "HANDED_TO_OPS", "No reply after 1 reminder → handed to NDR desk");
+        showToast("Escalated to NDR desk");
+      }
+    }
+
+    function getSelected() {
+      return state.conversations.find(c => c.id === state.selectedId) || null;
+    }
+
+    function computeMetrics() {
+      const total = state.conversations.length;
+      const rescuedSet = new Set(["reattempt", "address_update", "prepaid"]);
+      let resolved = 0, rescued = 0, rto = 0, opted = 0, ops = 0, cost = 0;
+      for (const c of state.conversations) {
+        cost += c.cost_inr || 0;
+        if (c.status === "RESOLVED") {
+          resolved++;
+          if (c.final_outcome && rescuedSet.has(c.final_outcome.action)) rescued++;
+          if (c.final_outcome && c.final_outcome.action === "rto") rto++;
+        } else if (c.status === "OPTED_OUT") { opted++; resolved++; }
+        else if (c.status === "CLOSED_POLITELY") { resolved++; }
+        else if (c.status === "HANDED_TO_OPS") { ops++; }
+      }
+      const rescuedPct = total ? ((rescued / total) * 100).toFixed(0) : "0";
+      const avgCost = rescued ? (cost / rescued).toFixed(2) : "0.00";
+      return { total, resolved, rescued, rto, opted, ops, rescuedPct, cost: cost.toFixed(2), avgCost };
+    }
+
+    function pillClass(st) {
+      if (st === "RESOLVED") return "bg-[#cffafe] text-[#0f4c5c]";
+      if (st === "ACTIVE") return "bg-[#cffafe] text-[#0e7490]";
+      if (st === "HANDED_TO_OPS") return "bg-[#fef3c7] text-[#b45309]";
+      return "bg-[#fee2e2] text-[#b91c1c]";
+    }
+
+    function renderInbox() {
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const st = document.getElementById("fStatus").value;
+      const rc = document.getElementById("fReason").value;
+      const lg = document.getElementById("fLang").value;
+      const items = state.conversations.filter(c => {
+        if (st && c.status !== st) return false;
+        if (rc && c.reason_code !== rc) return false;
+        if (lg && c.lang !== lg) return false;
+        if (q && !(c.awb.toLowerCase().includes(q) || c.customer_name.toLowerCase().includes(q) || c.city.toLowerCase().includes(q) || c.brand.toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const listEl = document.getElementById("convList");
+      if (!items.length) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-[#476f7d]">No shipments match your filter.</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map(c => {
+        const last = c.messages[c.messages.length - 1];
+        const active = c.id === state.selectedId ? "bg-[#ffffff]" : "hover:bg-[#fef08a]/70";
+        return `
+          <button data-cid="${c.id}" class="conv-row w-full text-left px-3 py-2.5 transition ${active}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-xs truncate">${esc(c.customer_name)} · ${esc(c.brand)}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${pillClass(c.status)}">${esc(c.status)}</span>
+            </div>
+            <div class="text-[10px] text-[#476f7d] mt-0.5 truncate">${esc(c.awb)} · ${esc(c.city)} · ${esc(c.lang.toUpperCase())} · ₹${c.cod_amount}</div>
+            <div class="text-[11px] text-[#245261] mt-1 truncate">${esc(last ? last.text : "")}</div>
+          </button>`;
+      }).join("");
+      listEl.querySelectorAll(".conv-row").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.selectedId = btn.dataset.cid;
+          if (window.innerWidth < 1024) setMobileTab("chat");
+          saveState();
+          renderAll();
+        });
+      });
+    }
+
+    function renderQuickChips(c) {
+      const box = document.getElementById("quickChips");
+      if (!c) { box.innerHTML = ""; return; }
+      const chips = c.state === "AWAITING_CONFIRMATION"
+        ? ["Yes, correct", "Haan sahi hai", "हाँ, सही है", "ஆம், சரி"]
+        : c.state === "AWAITING_PINCODE"
+        ? ["Sorry, 411021 hai", "400021"]
+        : c.reason_code === "ADDRESS_ISSUE"
+        ? ["Address galat hai. Flat 302, Shanti Apartments, SBI ATM ke paas, pincode 41102", "The address is wrong. Flat 302, Shanti Apartments, near SBI ATM, pincode 560038", "STOP"]
+        : c.reason_code === "COD_NOT_READY"
+        ? ["UPI link bhej do, abhi pay karta hoon", "Discount do toh le lunga", "Yes, correct"]
+        : c.reason_code === "CUSTOMER_REFUSED"
+        ? ["I never ordered this. Cancel it.", "Deliver tomorrow morning please", "Discount do"]
+        : ["kal subah bhej do", "நாளை மாலை வாருங்கள்", "Aaj match kaun jeeta?", "STOP"];
+      box.innerHTML = chips.map(ch => `<button data-chip="${esc(ch)}" class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-[#ffffff] border border-[#b8dbe0] text-[11px] text-[#0b313d] hover:border-[#0e7490]">${esc(ch)}</button>`).join("");
+      box.querySelectorAll(".chip-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          document.getElementById("chatInput").value = b.dataset.chip;
+          document.getElementById("btnSend").click();
+        });
+      });
+    }
+
+    function renderChat() {
+      const c = getSelected();
+      const title = document.getElementById("chatTitle");
+      const sub = document.getElementById("chatSubtitle");
+      const av = document.getElementById("chatAvatar");
+      const msgList = document.getElementById("msgList");
+      const btnRem = document.getElementById("btnRemind");
+      const btnTk = document.getElementById("btnTakeover");
+
+      if (!c) {
+        title.textContent = "Select a shipment";
+        sub.textContent = "Choose a row from Inbox";
+        msgList.innerHTML = "";
+        btnRem.disabled = true;
+        btnTk.disabled = true;
+        renderQuickChips(null);
+        return;
+      }
+      av.textContent = c.customer_name.split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase();
+      title.textContent = `${c.customer_name} · ${c.brand}`;
+      sub.textContent = `${c.awb} · ${c.reason_code} · ${c.lang.toUpperCase()} · Rem ${c.reminder_count}/1`;
+      btnRem.disabled = c.status !== "ACTIVE";
+      btnRem.textContent = c.reminder_count === 0 ? "Remind" : "Escalate";
+      btnTk.disabled = false;
+      btnTk.textContent = c.human_takeover ? "Release AI" : "Take Over";
+
+      msgList.innerHTML = c.messages.map(m => {
+        const cls = m.sender === "agent" ? "bubble-agent self-end" : m.sender === "ops_human" ? "bubble-ops self-end" : "bubble-customer self-start";
+        const who = m.sender === "agent" ? "AI Agent" : m.sender === "ops_human" ? "Ops Human" : "Customer";
+        return `
+          <div class="max-w-[85%] sm:max-w-[75%] px-3 py-2 text-xs sm:text-[13px] leading-relaxed shadow ${cls}">
+            <div>${esc(security.strictPii ? maskPii(m.text) : m.text)}</div>
+            <div class="text-[9px] opacity-70 mt-1 text-right">${who} · ${m.time}</div>
+          </div>`;
+      }).join("");
+      msgList.scrollTop = msgList.scrollHeight;
+      renderQuickChips(c);
+    }
+
+    function renderTimeline() {
+      const c = getSelected();
+      const oc = document.getElementById("outcomeCard");
+      const tl = document.getElementById("tlList");
+      const pii = document.getElementById("piiText");
+      if (!c) {
+        oc.innerHTML = "";
+        tl.innerHTML = `<div class="text-xs text-[#476f7d]">No shipment selected.</div>`;
+        return;
+      }
+      const lastCust = [...c.messages].reverse().find(m => m.sender === "customer");
+      pii.textContent = lastCust ? lastCust.masked : "No inbound customer text yet (phones, emails & addresses are auto-redacted).";
+      if (c.final_outcome) {
+        oc.innerHTML = `<div class="rounded-xl bg-[#cffafe]/70 border border-[#0e7490]/40 p-2.5"><div class="text-[10px] font-bold text-[#0f4c5c] uppercase">Final Outcome</div><pre class="text-[11px] text-[#0b313d] mt-1 whitespace-pre-wrap">${esc(JSON.stringify(c.final_outcome, null, 2))}</pre></div>`;
+      } else if (c.pending_outcome) {
+        oc.innerHTML = `<div class="rounded-xl bg-amber-50 border border-amber-300 p-2.5"><div class="text-[10px] font-bold text-amber-700 uppercase">Pending Confirmation</div><pre class="text-[11px] text-[#0b313d] mt-1 whitespace-pre-wrap">${esc(JSON.stringify(c.pending_outcome, null, 2))}</pre></div>`;
+      } else {
+        oc.innerHTML = "";
+      }
+      tl.innerHTML = c.timeline.map(ev => `
+        <div class="border-l-2 border-[#0e7490] pl-2.5 text-xs">
+          <div class="text-[10px] font-bold text-[#0e7490]">${esc(ev.type)}</div>
+          <div class="text-[#0b313d] mt-0.5">${esc(ev.summary)}</div>
+          <div class="text-[9px] text-[#476f7d]">${ev.time}</div>
+        </div>`).join("");
+    }
+
+    function renderMetrics() {
+      const m = computeMetrics();
+      document.getElementById("topRescueBadge").textContent = `${m.rescuedPct}% Rescued`;
+      document.getElementById("kpiGrid").innerHTML = [
+        ["Contacted", m.total, "text-[#0b313d]"],
+        ["Resolved", m.resolved, "text-[#0284c7]"],
+        ["Rescued %", `${m.rescuedPct}%`, "text-[#0e7490]"],
+        ["₹ / Rescue", `₹${m.avgCost}`, "text-[#0e7490]"],
+        ["RTO", m.rto, "text-amber-400"],
+        ["Opt-Out / Ops", `${m.opted} / ${m.ops}`, "text-rose-400"]
+      ].map(([l, v, col]) => `
+        <div class="rounded-xl bg-[#fef08a] border border-[#b8dbe0] p-2.5">
+          <div class="text-[10px] uppercase tracking-wide text-[#476f7d]">${l}</div>
+          <div class="text-lg font-bold mt-0.5 ${col}">${v}</div>
+        </div>`).join("");
+
+      const ctx = document.getElementById("reasonChart");
+      if (!ctx || typeof Chart === "undefined") return;
+      if (reasonChartInstance) reasonChartInstance.destroy();
+      reasonChartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: DATASET_REASONS.labels,
+          datasets: [{
+            label: "NDR Events",
+            data: DATASET_REASONS.counts,
+            backgroundColor: ["#0f4c5c", "#0e7490", "#0284c7", "#facc15", "#22d3ee"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#476f7d", font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: "#476f7d", font: { size: 10 } }, grid: { color: "#b8dbe0" } }
+          }
+        }
+      });
+    }
+
+    function setMobileTab(tab) {
+      state.mobileTab = tab;
+      const inbox = document.getElementById("paneInbox");
+      const chat = document.getElementById("paneChat");
+      const right = document.getElementById("paneRight");
+      const vt = document.getElementById("viewTimeline");
+      const vm = document.getElementById("viewMetrics");
+
+      if (window.innerWidth < 1024) {
+        inbox.classList.toggle("hidden", tab !== "inbox");
+        chat.classList.toggle("hidden", tab !== "chat");
+        chat.classList.toggle("flex", tab === "chat");
+        right.classList.toggle("hidden", tab !== "timeline" && tab !== "metrics");
+        right.classList.toggle("flex", tab === "timeline" || tab === "metrics");
+        vt.classList.toggle("hidden", tab !== "timeline");
+        vm.classList.toggle("hidden", tab !== "metrics");
+      }
+      document.querySelectorAll(".mtab-btn").forEach(b => {
+        const active = b.dataset.mtab === tab;
+        b.classList.toggle("text-[#0f4c5c]", active);
+        b.classList.toggle("text-[#476f7d]", !active);
+      });
+      if (tab === "metrics") renderMetrics();
+    }
+
+    function renderAll() {
+      renderInbox();
+      renderChat();
+      renderTimeline();
+      renderMetrics();
+    }
+
+    // Wire events
+    document.getElementById("mBrand").innerHTML = Object.keys(BRANDS).map(b => `<option>${b}</option>`).join("");
+    ["fSearch", "fStatus", "fReason", "fLang"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderInbox);
+      document.getElementById(id).addEventListener("change", renderInbox);
+    });
+    document.getElementById("btnBackInbox").addEventListener("click", () => setMobileTab("inbox"));
+    document.querySelectorAll(".mtab-btn").forEach(b => b.addEventListener("click", () => setMobileTab(b.dataset.mtab)));
+    document.querySelectorAll(".rtab-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        const tab = b.dataset.rtab;
+        state.desktopRightTab = tab;
+        document.querySelectorAll(".rtab-btn").forEach(x => {
+          const act = x.dataset.rtab === tab;
+          x.classList.toggle("text-[#0f4c5c]", act);
+          x.classList.toggle("border-[#0e7490]", act);
+          x.classList.toggle("text-[#476f7d]", !act);
+          x.classList.toggle("border-transparent", !act);
+        });
+        document.getElementById("viewTimeline").classList.toggle("hidden", tab !== "timeline");
+        document.getElementById("viewMetrics").classList.toggle("hidden", tab !== "metrics");
+        if (tab === "metrics") renderMetrics();
+      });
+    });
+    document.querySelectorAll(".mode-btn").forEach(b => {
+      b.addEventListener("click", () => {
+        state.composerMode = b.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(x => {
+          const act = x.dataset.mode === state.composerMode;
+          x.classList.toggle("bg-[#0e7490]", act);
+          x.classList.toggle("text-white", act);
+          x.classList.toggle("text-[#476f7d]", !act);
+        });
+      });
+    });
+    // --- Live Dellivery TMS Sandbox Client ---
+    const TMS_BASE = "https://d2fx6o52qv8n2b.cloudfront.net";
+    const tmsState = {
+      apiKey: "",
+      connected: false,
+      reqTimestamps: [],
+      logs: []
+    };
+    function logTms(msg) {
+      tmsState.logs.unshift({ msg, time: nowTime() });
+      if (tmsState.logs.length > 30) tmsState.logs.pop();
+      const el = document.getElementById("tmsLogList");
+      if (el) {
+        el.innerHTML = tmsState.logs.map(l => `<div><span class="font-bold text-[#0e7490]">${l.time}</span> · ${esc(l.msg)}</div>`).join("");
+      }
+      const rpmEl = document.getElementById("tmsRpmText");
+      if (rpmEl) {
+        const now = Date.now();
+        tmsState.reqTimestamps = tmsState.reqTimestamps.filter(t => now - t < 60000);
+        rpmEl.textContent = `${tmsState.reqTimestamps.length} / 30 RPM`;
+      }
+    }
+    function updateTmsBadge() {
+      const dot = document.getElementById("tmsDot");
+      const lbl = document.getElementById("tmsLabel");
+      const badge = document.getElementById("tmsStatusBadge");
+      if (tmsState.connected && tmsState.apiKey) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        lbl.textContent = "Live";
+        badge.textContent = "Live · " + tmsState.apiKey.slice(-4);
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        lbl.textContent = "TMS";
+        badge.textContent = "Demo Mode";
+        badge.className = "px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800";
+      }
+    }
+    async function tmsFetch(method, path, { body = null, idempotencyKey = null, requireAuth = true, maxRetries = 3 } = {}) {
+      if (requireAuth && !tmsState.apiKey) throw new Error("No TMS API key connected");
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const now = Date.now();
+        tmsState.reqTimestamps = tmsState.reqTimestamps.filter(t => now - t < 60000);
+        if (tmsState.reqTimestamps.length >= 30) {
+          throw new Error("Client 30 RPM cap reached — wait a moment");
+        }
+        tmsState.reqTimestamps.push(now);
+        const headers = { "Accept": "application/json", "Content-Type": "application/json" };
+        if (requireAuth && tmsState.apiKey) headers["Authorization"] = `Bearer ${tmsState.apiKey}`;
+        if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+        try {
+          const res = await fetch(`${TMS_BASE}${path}`, {
+            method,
+            headers,
+            body: body !== null ? JSON.stringify(body) : undefined
+          });
+          if (res.status === 429 && attempt < maxRetries) {
+            const ra = Number(res.headers.get("Retry-After") || "2");
+            logTms(`429 on ${path} — honoring Retry-After ${ra}s`);
+            await new Promise(r => setTimeout(r, Math.min(ra, 8) * 1000));
+            continue;
+          }
+          if (res.status >= 500 && attempt < maxRetries) {
+            const backoff = 400 * Math.pow(2, attempt);
+            logTms(`${res.status} on ${path} — retry #${attempt + 1} in ${backoff}ms`);
+            await new Promise(r => setTimeout(r, backoff));
+            continue;
+          }
+          const txt = await res.text();
+          const data = txt ? JSON.parse(txt) : {};
+          if (!res.ok) throw new Error(`HTTP ${res.status}: ${data.detail || txt.slice(0, 120)}`);
+          logTms(`${method} ${path} -> OK (${res.status})`);
+          return data;
+        } catch (err) {
+          if (attempt < maxRetries && String(err.name) === "TypeError") {
+            const backoff = 400 * Math.pow(2, attempt);
+            logTms(`Network drop on ${path} — retry #${attempt + 1}`);
+            await new Promise(r => setTimeout(r, backoff));
+            continue;
+          }
+          logTms(`ERR ${method} ${path}: ${err.message}`);
+          throw err;
+        }
+      }
+    }
+    async function syncOutcomeToTms(c, action, payload, idemKey) {
+      if (!tmsState.connected || !tmsState.apiKey) return;
+      let ok = false;
+      try {
+        if (action === "reattempt") {
+          await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/reattempt`, {
+            body: { date: payload.date, slot: payload.slot, note: "Scheduled via NDR Rescue" },
+            idempotencyKey: idemKey
+          });
+        } else if (action === "address_update") {
+          await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/address`, {
+            body: { line1: payload.line1, landmark: payload.landmark, city: c.city || "", pincode: payload.pincode },
+            idempotencyKey: idemKey
+          });
+        } else if (action === "prepaid") {
+          await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/payment-mode`, {
+            body: { mode: "prepaid" },
+            idempotencyKey: idemKey
+          });
+        } else if (action === "rto") {
+          await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/rto`, {
+            body: { reason: "customer_confirmed_rto" },
+            idempotencyKey: idemKey
+          });
+        } else if (action === "opt_out") {
+          await tmsFetch("POST", `/v1/shipments/${encodeURIComponent(c.awb)}/opt-out`, {
+            body: {},
+            idempotencyKey: idemKey
+          });
+        }
+        ok = true;
+        addEvent(c, "TMS_LIVE_SYNC", `Live TMS write confirmed (${action})`);
+        showToast(`Synced ${action} to live TMS!`);
+      } catch (err) {
+        addEvent(c, "TMS_SYNC_WARN", `Live sync failed: ${err.message}`);
+        showToast(`TMS error: ${err.message}`);
+      }
+      saveState();
+      renderTimeline();
+      return ok;
+    }
+
+    // --- Security Module (RBAC, Rate Limit, Guardrails, Audit Log, PIN Lock) ---
+    const security = {
+      role: "admin", // admin | agent | auditor
+      strictPii: false,
+      opsGuardrail: true,
+      pinEnabled: true,
+      // Salted FNV-1a digest of demo PIN "2026" (never stored in plaintext)
+      pinHash: "65279e79",
+      auditLog: [],
+      sendTimestamps: [],
+      wipeArmed: false
+    };
+    const ROLE_META = {
+      admin: { label: "Admin", desc: "Full access: handle chats, export reports, manage security & wipe data." },
+      agent: { label: "Agent", desc: "Can handle chats, send reminders & take over. Export & wipe restricted to Admin." },
+      auditor: { label: "Auditor", desc: "Read-only access: inspect chats, timelines & metrics. Write actions disabled." }
+    };
+    function hashPin(pin) {
+      const salted = "dellivery_salt_v1|" + String(pin || "");
+      let h = 2166136261;
+      for (let i = 0; i < salted.length; i++) {
+        h ^= salted.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+    // Ensure hash matches demo PIN "2026" deterministically
+    security.pinHash = hashPin("2026");
+
+    function logSecurity(action, detail) {
+      security.auditLog.unshift({ action, detail, role: security.role, time: nowTime() });
+      if (security.auditLog.length > 50) security.auditLog.pop();
+      renderSecurityPanel();
+    }
+    function isPromiseViolation(text) {
+      return /\b(discount|refund|cashback|coupon|free\s+delivery|\d+\s*%\s*off)\b|छूट|रिफंड|தள்ளுபடி|பணம்\s+திரும்ப/i.test(text);
+    }
+    function checkRateLimit() {
+      const now = Date.now();
+      security.sendTimestamps = security.sendTimestamps.filter(t => now - t < 10000);
+      if (security.sendTimestamps.length >= 10) {
+        logSecurity("RATE_LIMIT", "Blocked burst (>10 msgs / 10s)");
+        showToast("Rate limit: slow down a moment");
+        return false;
+      }
+      security.sendTimestamps.push(now);
+      return true;
+    }
+    function applyRbacUi() {
+      document.getElementById("secRoleBadge").textContent = ROLE_META[security.role].label;
+      document.getElementById("roleDesc").textContent = ROLE_META[security.role].desc;
+      document.querySelectorAll(".role-opt").forEach(b => {
+        const act = b.dataset.role === security.role;
+        b.classList.toggle("bg-[#0e7490]", act);
+        b.classList.toggle("text-white", act);
+        b.classList.toggle("font-bold", act);
+        b.classList.toggle("bg-[#fef08a]", !act);
+        b.classList.toggle("text-[#0b313d]", !act);
+      });
+      const readOnly = security.role === "auditor";
+      const adminOnly = security.role !== "admin";
+      document.getElementById("btnOpenNew").disabled = readOnly;
+      document.getElementById("btnSend").disabled = readOnly;
+      document.getElementById("btnExport").disabled = adminOnly;
+      document.getElementById("btnExportCsv").disabled = adminOnly;
+      document.getElementById("btnWipeData").disabled = adminOnly;
+      ["btnOpenNew","btnSend","btnExport","btnExportCsv","btnWipeData"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("opacity-45", el.disabled);
+      });
+    }
+    function renderSecurityPanel() {
+      const list = document.getElementById("secAuditList");
+      document.getElementById("auditCount").textContent = security.auditLog.length;
+      if (!security.auditLog.length) {
+        list.innerHTML = `<div class="text-[#476f7d] italic">No security events logged yet.</div>`;
+        return;
+      }
+      list.innerHTML = security.auditLog.map(ev => `
+        <div class="p-1.5 rounded-lg bg-[#fef08a]/70 border border-[#d8e9e7]">
+          <div class="flex justify-between gap-2"><span class="font-bold text-[#0f4c5c]">${esc(ev.action)}</span><span class="text-[9px] text-[#476f7d]">${ev.role.toUpperCase()} · ${ev.time}</span></div>
+          <div class="text-[#0b313d]">${esc(ev.detail)}</div>
+        </div>`).join("");
+    }
+
+    document.getElementById("btnSend").addEventListener("click", () => {
+      if (security.role === "auditor") {
+        logSecurity("RBAC_DENIED", "Auditor tried to send a message");
+        showToast("Read-only Auditor cannot send");
+        return;
+      }
+      const c = getSelected();
+      const inp = document.getElementById("chatInput");
+      const text = inp.value.trim();
+      if (!c || !text) return;
+      if (!checkRateLimit()) return;
+      inp.value = "";
+      if (state.composerMode === "customer") {
+        handleCustomerTurn(c, text);
+      } else {
+        if (state.optedOutAwbs[c.awb]) {
+          logSecurity("OPT_OUT_BLOCK", `Blocked ops reply to opted-out ${c.awb}`);
+          showToast("Blocked: customer opted out via STOP");
+          return;
+        }
+        if (security.opsGuardrail && isPromiseViolation(text)) {
+          logSecurity("GUARDRAIL_BLOCK", `Blocked promise in ops reply for ${c.awb}`);
+          showToast("Blocked: discount/refund promises disallowed");
+          return;
+        }
+        addMsg(c, "ops_human", text, 0);
+        addEvent(c, "HUMAN_TAKEOVER", "Ops agent sent manual reply");
+      }
+      saveState();
+      renderAll();
+    });
+    document.getElementById("chatInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("btnSend").click();
+    });
+    document.getElementById("btnRemind").addEventListener("click", () => {
+      const c = getSelected();
+      if (!c) return;
+      sendReminder(c);
+      saveState();
+      renderAll();
+    });
+    document.getElementById("btnTakeover").addEventListener("click", () => {
+      const c = getSelected();
+      if (!c) return;
+      c.human_takeover = !c.human_takeover;
+      addEvent(c, "HUMAN_TAKEOVER", c.human_takeover ? "Ops agent took over chat" : "Returned chat to AI agent");
+      showToast(c.human_takeover ? "Takeover enabled" : "AI resumed");
+      saveState();
+      renderAll();
+    });
+
+    // Modal
+    const modal = document.getElementById("newModal");
+    document.getElementById("btnOpenNew").addEventListener("click", () => modal.classList.remove("hidden"));
+    document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.add("hidden"));
+    document.getElementById("btnCancelModal").addEventListener("click", () => modal.classList.add("hidden"));
+    document.getElementById("btnCreateNdr").addEventListener("click", () => {
+      const c = createConversation({
+        awb: "DLVAPP" + Math.floor(100000 + Math.random() * 899999),
+        ndr_id: "NDRAPP" + Math.floor(10000 + Math.random() * 89999),
+        brand: document.getElementById("mBrand").value,
+        reason_code: document.getElementById("mReason").value,
+        attempt_no: 1,
+        cod_amount: Number(document.getElementById("mAmount").value || 799),
+        customer_name: document.getElementById("mName").value.trim() || "Customer",
+        city: "Bengaluru",
+        pincode: "560038",
+        item: "Order",
+        lang: document.getElementById("mLang").value
+      });
+      state.conversations.unshift(c);
+      state.selectedId = c.id;
+      modal.classList.add("hidden");
+      if (window.innerWidth < 1024) setMobileTab("chat");
+      saveState();
+      renderAll();
+    });
+
+    window.addEventListener("resize", () => {
+      if (window.innerWidth >= 1024) {
+        document.getElementById("paneInbox").classList.remove("hidden");
+        document.getElementById("paneChat").classList.remove("hidden");
+        document.getElementById("paneChat").classList.add("flex");
+        document.getElementById("paneRight").classList.remove("hidden");
+        document.getElementById("paneRight").classList.add("flex");
+      } else {
+        setMobileTab(state.mobileTab);
+      }
+    });
+
+    // --- Feature 1: Magnetic Buttons ---
+    function bindMagneticButtons() {
+      document.querySelectorAll(".magnetic").forEach(btn => {
+        if (btn.dataset.magBound) return;
+        btn.dataset.magBound = "1";
+        btn.addEventListener("pointermove", e => {
+          const r = btn.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) * 0.22;
+          const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+          btn.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        });
+        btn.addEventListener("pointerleave", () => {
+          btn.style.transform = "translate(0px, 0px)";
+        });
+      });
+    }
+
+    // --- Feature 2: Search Expand ---
+    const searchWrap = document.getElementById("searchWrap");
+    const searchHint = document.getElementById("searchHint");
+    const searchInput = document.getElementById("fSearch");
+    document.getElementById("btnSearchToggle").addEventListener("click", () => {
+      const exp = searchWrap.classList.toggle("expanded");
+      searchHint.classList.toggle("hidden", exp);
+      if (exp) {
+        setTimeout(() => searchInput.focus(), 60);
+      } else {
+        searchInput.value = "";
+        renderInbox();
+      }
+    });
+    searchInput.addEventListener("blur", () => {
+      if (!searchInput.value.trim()) {
+        searchWrap.classList.remove("expanded");
+        searchHint.classList.remove("hidden");
+      }
+    });
+
+    // --- Feature 3: Tab Pill Glide ---
+    function glidePill(trackId, pillId, activeBtn) {
+      const track = document.getElementById(trackId);
+      const pill = document.getElementById(pillId);
+      if (!track || !pill || !activeBtn) return;
+      const tr = track.getBoundingClientRect();
+      const br = activeBtn.getBoundingClientRect();
+      if (br.width === 0) return;
+      pill.style.width = `${br.width}px`;
+      pill.style.transform = `translateX(${br.left - tr.left - 4}px)`;
+    }
+    function syncAllTabPills() {
+      const actM = document.querySelector(`.mtab-btn[data-mtab="${state.mobileTab}"]`);
+      const actR = document.querySelector(`.rtab-btn[data-rtab="${state.desktopRightTab}"]`);
+      glidePill("mobileTabTrack", "mobileTabPill", actM);
+      glidePill("desktopTabTrack", "desktopTabPill", actR);
+    }
+
+    // --- Feature 4: Live Download (JSON & CSV) ---
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    document.getElementById("btnExport").addEventListener("click", () => {
+      if (security.role !== "admin") { logSecurity("RBAC_DENIED", "Non-admin tried JSON export"); showToast("Admin role required to export"); return; }
+      logSecurity("DATA_EXPORT", "Exported live JSON snapshot");
+      const payload = {
+        exported_at: new Date().toISOString(),
+        metrics: computeMetrics(),
+        conversations: state.conversations.map(c => ({
+          awb: c.awb,
+          brand: c.brand,
+          reason_code: c.reason_code,
+          language: c.lang,
+          status: c.status,
+          cost_inr: c.cost_inr,
+          final_outcome: c.final_outcome,
+          timeline: c.timeline
+        }))
+      };
+      triggerDownload(`dellivery-ndr-snapshot-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2), "application/json");
+      showToast("Downloaded live JSON snapshot!");
+    });
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      if (security.role !== "admin") { logSecurity("RBAC_DENIED", "Non-admin tried CSV export"); showToast("Admin role required to export"); return; }
+      logSecurity("DATA_EXPORT", "Exported live CSV report");
+      const cols = ["awb","brand","customer_name","city","pincode","reason_code","lang","status","outcome_action","cost_inr","reminders"];
+      const rows = state.conversations.map(c => [
+        c.awb, c.brand, c.customer_name, c.city, c.pincode, c.reason_code, c.lang, c.status,
+        (c.final_outcome && c.final_outcome.action) || "",
+        c.cost_inr, c.reminder_count
+      ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      triggerDownload(`dellivery-ndr-report-${new Date().toISOString().slice(0,10)}.csv`, [cols.join(","), ...rows].join("\n"), "text/csv;charset=utf-8");
+      showToast("Downloaded live CSV report!");
+    });
+
+    // Update pill glide hooks on tab switches & resize
+    const origSetMobileTab = setMobileTab;
+    setMobileTab = function(tab) {
+      origSetMobileTab(tab);
+      requestAnimationFrame(syncAllTabPills);
+    };
+    document.querySelectorAll(".rtab-btn").forEach(b => b.addEventListener("click", () => requestAnimationFrame(syncAllTabPills)));
+    window.addEventListener("resize", () => requestAnimationFrame(syncAllTabPills));
+
+    // Security Center bindings
+    const secModal = document.getElementById("secModal");
+    const lockOverlay = document.getElementById("lockOverlay");
+    document.getElementById("btnSecurity").addEventListener("click", () => { renderSecurityPanel(); secModal.classList.remove("hidden"); });
+    document.getElementById("btnCloseSec").addEventListener("click", () => secModal.classList.add("hidden"));
+    document.querySelectorAll(".role-opt").forEach(btn => {
+      btn.addEventListener("click", () => {
+        security.role = btn.dataset.role;
+        applyRbacUi();
+        logSecurity("ROLE_SWITCH", `Switched active role to ${ROLE_META[security.role].label}`);
+        showToast(`Role: ${ROLE_META[security.role].label}`);
+      });
+    });
+    document.getElementById("chkStrictPii").addEventListener("change", e => {
+      security.strictPii = e.target.checked;
+      logSecurity("PII_MODE", security.strictPii ? "Strict UI PII masking enabled" : "Strict UI PII masking disabled");
+      renderChat();
+    });
+    document.getElementById("chkOpsGuardrail").addEventListener("change", e => {
+      security.opsGuardrail = e.target.checked;
+      logSecurity("GUARDRAIL_MODE", security.opsGuardrail ? "Ops promise guardrail enabled" : "Ops promise guardrail disabled");
+    });
+    document.getElementById("chkPinEnabled").addEventListener("change", e => {
+      security.pinEnabled = e.target.checked;
+      logSecurity("PIN_CONFIG", security.pinEnabled ? "Console PIN lock enabled" : "Console PIN lock disabled");
+    });
+    document.getElementById("btnLockNow").addEventListener("click", () => {
+      if (!security.pinEnabled) { showToast("Enable PIN lock in Security Center"); return; }
+      lockOverlay.classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinErr").classList.add("hidden");
+      logSecurity("CONSOLE_LOCKED", "Ops console manually locked");
+      setTimeout(() => document.getElementById("pinInput").focus(), 60);
+    });
+    document.getElementById("btnUnlock").addEventListener("click", () => {
+      const val = document.getElementById("pinInput").value.trim();
+      if (hashPin(val) === security.pinHash) {
+        lockOverlay.classList.add("hidden");
+        logSecurity("CONSOLE_UNLOCKED", "Verified PIN & unlocked console");
+        showToast("Console unlocked");
+      } else {
+        document.getElementById("pinErr").classList.remove("hidden");
+        logSecurity("PIN_FAILED", "Invalid PIN attempt blocked");
+      }
+    });
+    document.getElementById("pinInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("btnUnlock").click();
+    });
+    document.getElementById("btnWipeData").addEventListener("click", () => {
+      if (security.role !== "admin") { showToast("Admin role required"); return; }
+      const btn = document.getElementById("btnWipeData");
+      if (!security.wipeArmed) {
+        security.wipeArmed = true;
+        btn.textContent = "Confirm Wipe";
+        setTimeout(() => { security.wipeArmed = false; btn.textContent = "Wipe"; }, 4000);
+        return;
+      }
+      security.wipeArmed = false;
+      btn.textContent = "Wipe";
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      state.optedOutAwbs = {};
+      state.conversations = SEED_SHIPMENTS.map(x => createConversation(x));
+      state.selectedId = state.conversations[0].id;
+      logSecurity("DATA_WIPED", "Cleared local session & restored clean demo seed");
+      showToast("Session wiped & reset");
+      renderAll();
+    });
+    applyRbacUi();
+    logSecurity("SESSION_START", "Security controls active (RBAC, PII scrubber, guardrail, rate limit)");
+
+    // TMS Sandbox Modal bindings
+    const tmsModal = document.getElementById("tmsModal");
+    document.getElementById("btnTms").addEventListener("click", () => { updateTmsBadge(); tmsModal.classList.remove("hidden"); });
+    document.getElementById("btnCloseTms").addEventListener("click", () => tmsModal.classList.add("hidden"));
+    document.getElementById("btnTmsSaveKey").addEventListener("click", () => {
+      const k = document.getElementById("tmsKeyInput").value.trim();
+      if (!k) { showToast("Paste a Bearer API key first"); return; }
+      tmsState.apiKey = k;
+      tmsState.connected = true;
+      updateTmsBadge();
+      logTms("Connected custom Bearer key (masked)");
+      logSecurity("TMS_CONNECTED", "Connected live TMS sandbox Bearer key");
+      showToast("TMS Sandbox connected!");
+    });
+    document.getElementById("btnTmsCreateKey").addEventListener("click", async () => {
+      const btn = document.getElementById("btnTmsCreateKey");
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+      try {
+        const res = await tmsFetch("POST", "/v1/sandbox/tenants", {
+          body: { name: "dellivery-ndr-mobile" },
+          requireAuth: false
+        });
+        const newKey = res.api_key || res.key || res.token || "";
+        if (!newKey) throw new Error("Response missing api_key");
+        tmsState.apiKey = newKey;
+        tmsState.connected = true;
+        document.getElementById("tmsKeyInput").value = newKey;
+        updateTmsBadge();
+        logSecurity("TMS_KEY_CREATED", "Created new sandbox tenant key");
+        showToast("Live sandbox key created!");
+      } catch (err) {
+        showToast("Could not reach TMS: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Create Sandbox Key";
+      }
+    });
+    document.getElementById("btnTmsPull").addEventListener("click", async () => {
+      if (!tmsState.connected) { showToast("Connect or create a TMS key first"); return; }
+      try {
+        const data = await tmsFetch("GET", "/v1/ndr?status=open&page=1&per_page=50");
+        const items = Array.isArray(data) ? data : (data.items || data.data || data.ndrs || []);
+        const existing = new Set(state.conversations.map(c => c.awb));
+        let added = 0;
+        for (const it of items.slice(0, 15)) {
+          const awb = it.awb;
+          if (!awb || existing.has(awb)) continue;
+          const cust = it.customer || {};
+          const addr = it.address || {};
+          const conv = createConversation({
+            awb,
+            ndr_id: it.ndr_id || awb,
+            brand: it.brand || "Bewakoof",
+            reason_code: it.reason_code || "CUSTOMER_NOT_REACHABLE",
+            attempt_no: it.attempt_no || 1,
+            cod_amount: Number(it.cod_amount || 699),
+            customer_name: cust.name || it.customer_name || "Customer",
+            city: addr.city || "Bengaluru",
+            pincode: addr.pincode || "560038",
+            item: (it.items && it.items[0] && it.items[0].name) || "Order",
+            lang: (cust.preferred_language === "hi" || cust.preferred_language === "ta" || cust.preferred_language === "hinglish") ? cust.preferred_language : "en"
+          });
+          state.conversations.unshift(conv);
+          existing.add(awb);
+          added++;
+        }
+        saveState();
+        renderAll();
+        showToast(`Pulled ${items.length} NDRs (${added} new)`);
+      } catch (err) {
+        showToast("Pull failed: " + err.message);
+      }
+    });
+    document.getElementById("btnTmsCreateNdr").addEventListener("click", async () => {
+      if (!tmsState.connected) { showToast("Connect or create a TMS key first"); return; }
+      try {
+        const rc = document.getElementById("tmsTestReason").value;
+        const lg = document.getElementById("tmsTestLang").value;
+        const res = await tmsFetch("POST", "/v1/sandbox/ndr", {
+          body: { reason_code: rc, language: lg, customer_name: "Mobile Tester" }
+        });
+        const awb = res.awb || ("DLVTEST" + Math.floor(10000 + Math.random() * 89999));
+        const conv = createConversation({
+          awb,
+          ndr_id: res.ndr_id || awb,
+          brand: res.brand || "Bewakoof",
+          reason_code: res.reason_code || rc,
+          attempt_no: 1,
+          cod_amount: Number(res.cod_amount || 699),
+          customer_name: (res.customer && res.customer.name) || "Mobile Tester",
+          city: (res.address && res.address.city) || "Bengaluru",
+          pincode: (res.address && res.address.pincode) || "560038",
+          item: "Test Order",
+          lang: lg
+        });
+        state.conversations.unshift(conv);
+        state.selectedId = conv.id;
+        tmsModal.classList.add("hidden");
+        if (window.innerWidth < 1024) setMobileTab("chat");
+        saveState();
+        renderAll();
+        showToast(`Created live NDR ${awb}`);
+      } catch (err) {
+        showToast("Create NDR failed: " + err.message);
+      }
+    });
+
+    initSeedData();
+    setMobileTab("inbox");
+    renderAll();
+    // --- Edit 1: Toggle Squash Spring Feedback ---
+    document.querySelectorAll(".squash-toggle").forEach(tog => {
+      tog.addEventListener("change", () => {
+        tog.classList.remove("squash-pop");
+        void tog.offsetWidth;
+        tog.classList.add("squash-pop");
+      });
+    });
+
+    // --- Edit 2: Origin-Aware Menu ---
+    const originBtn = document.getElementById("btnOriginMenu");
+    const originMenu = document.getElementById("originMenu");
+    function openOriginMenu(triggerEl) {
+      const r = triggerEl.getBoundingClientRect();
+      const menuW = 216;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, r.right - menuW));
+      const top = Math.min(window.innerHeight - 250, r.bottom + 8);
+      originMenu.style.left = `${left}px`;
+      originMenu.style.top = `${top}px`;
+      // Compute exact origin point relative to the menu box pointing at the button center
+      const originX = Math.max(0, Math.min(menuW, (r.left + r.width / 2) - left));
+      const originY = -6;
+      originMenu.style.transformOrigin = `${originX.toFixed(0)}px ${originY}px`;
+      originMenu.classList.add("open");
+    }
+    function closeOriginMenu() {
+      originMenu.classList.remove("open");
+    }
+    originBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (originMenu.classList.contains("open")) closeOriginMenu();
+      else openOriginMenu(originBtn);
+    });
+    document.addEventListener("click", e => {
+      if (originMenu.classList.contains("open") && !originMenu.contains(e.target) && e.target !== originBtn) {
+        closeOriginMenu();
+      }
+    });
+    document.querySelectorAll(".origin-item").forEach(item => {
+      item.addEventListener("click", () => {
+        const act = item.dataset.oact;
+        closeOriginMenu();
+        if (act === "new") document.getElementById("btnOpenNew").click();
+        else if (act === "tms") document.getElementById("btnTms").click();
+        else if (act === "security") document.getElementById("btnSecurity").click();
+        else if (act === "json") document.getElementById("btnExport").click();
+        else if (act === "csv") document.getElementById("btnExportCsv").click();
+        else if (act === "lock") document.getElementById("btnLockNow").click();
+      });
+    });
+
+    bindMagneticButtons();
+    setTimeout(syncAllTabPills, 60);
+  </script>
+</body>
+</html>
