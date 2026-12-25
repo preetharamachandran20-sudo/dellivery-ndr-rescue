@@ -1,0 +1,9 @@
+tenant 201
+got key: True fields: ['tenant_id', 'api_key', 'ndr_events']
+new ndr 201 {"ndr_id":"NDRSC57FBBF7","awb":"DLVSF69AB23D","brand":"Wakefit","reason_code":"CUSTOMER_NOT_REACHABLE","courier_remark":"Phone switched off, no answer at door","attempt_no":2,"attempted_at":"2026-12-25T12:13:50.565Z","payment_mode":"COD","cod_amount":399,"customer":{"name":"Test","phone":"9167021521","preferred_language":"en"},"address":{"line1":"108, Civil Lines","city":"Mumbai","pincode":"400013"},"items":[{"sku":"SKU8413","name":"Kurta","qty":1}]}
+awb: DLVSF69AB23D
+start 200 {"conversation_id":"conv_9676e7d48263","messages":[{"text":"Hello! We tried delivering your Wakefit order (DLVSF69AB23D) but couldn't reach you. Please tell us a convenient day (today–3 days, no Sundays) and slot (morning/afternoon/evening), switch to online payment, or let us know if you want to return it."}]}
+say Tomorrow morning 200 {"messages":[{"text":"Got it! Please confirm re-attempt for tomorrow (2026-12-26) in the morning. Reply YES to confirm."}]}
+say Yes 200 {"messages":[{"text":"Done! Your re-attempt for DLVSF69AB23D is scheduled for 2026-12-26 (morning). We'll update the courier app."}]}
+tms after 200 {"awb":"DLVSF69AB23D","brand":"Wakefit","status":"REATTEMPT_SCHEDULED","payment_mode":"COD","cod_amount":399,"address":{"line1":"108, Civil Lines","city":"Mumbai","pincode":"400013"},"next_attempt":{"date":"2026-12-26","slot":"morning"},"opted_out":false,"timeline":[{"at":"2026-12-25T12:13:50.565Z","event":"DELIVERY_FAILED","detail":"CUSTOMER_NOT_REACHABLE"},{"at":"2026-12-25T12:13:51.834Z","event":"REATTEMPT_SCHEDULED","detail":"2026-12-26 morning: Scheduled via NDR rescue WhatsApp agent"}]}
+exit: 0
