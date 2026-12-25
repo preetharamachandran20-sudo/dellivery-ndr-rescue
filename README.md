@@ -45,10 +45,10 @@ All write-backs carry a deterministic `Idempotency-Key` header (`ndr-{awb}-{acti
 
 ```bash
 # Run G1 eval harness on all 300 sample conversations
-python3 eval/run_eval.py
+python3 -m eval.run_eval
 
 # Run end-to-end smoke tests against local mock TMS (including lost-response idempotency test)
-python3 -m unittest tests/test_smoke.py -v
+python3 -m unittest tests.test_smoke -v
 ```
 
 ## Checklist Coverage
@@ -61,3 +61,36 @@ python3 -m unittest tests/test_smoke.py -v
 - **M6** `app/pii.py` — PII masking for logs/LLM prompts, forbidden discount/refund promise guardrail, hard `STOP` opt-out.
 - **G1** `eval/run_eval.py` — Outcome accuracy across 300 conversations + ₹ cost per rescued shipment.
 - **G2** `config/brands.json` — Per-brand tone, allowed actions, and languages.
+
+## Live Demo
+
+https://dellivery-ndr-rescue-black.vercel.app (health check: `/health`)
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the diagram, data model, trade-offs and limitations.
+
+## Test Logins
+
+There are no user accounts. The dashboard's security PIN for the demo is `2026`. The server routes have no login.
+
+## Feature Status
+
+| Feature | Status |
+|---|---|
+| Server agent in English, Hinglish, Hindi and Tamil | Working, covered by tests and sample conversations |
+| Write-back with retries and idempotency | Working against the mock TMS in tests |
+| Failed write-back handed to ops, not reported as done | Server: tested. Dashboard: implemented for live TMS mode |
+| Ops console: chat, takeover, timeline, metrics, CSV export | Working in the browser; not connected to the Python server |
+| Pincode serviceability check (bonus) | Server: working against the mock TMS. Dashboard: not verified |
+| Hindi and Tamil script replies (bonus) | Working |
+| Outbound voice call (bonus) | Not built |
+
+## Test Results
+
+25 Dec 2026, GitHub Actions, mock TMS: 7 of 7 smoke tests passed; 300 of 300 sample conversations correct.
+
+## AI Usage Log
+
+| Date | Tool | Used for |
+|---|---|---|
+| 25 Dec 2026 | Claude | Restoring the folder structure, test workflow, `ARCHITECTURE.md`, fix for failed write-backs (server, dashboard, test), these README sections |
+| TO FILL | TO FILL | Writing the original application code and documents |
