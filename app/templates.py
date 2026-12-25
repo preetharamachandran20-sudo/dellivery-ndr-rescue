@@ -143,6 +143,18 @@ def confirm_rto_msg(lang: str) -> str:
     )
 
 
+def writeback_failed_msg(lang: str, awb: str) -> str:
+    return _l(
+        {
+            "en": f"Sorry, I could not save your request for {awb}. It is not confirmed yet. I have passed it to our team to check.",
+            "hinglish": f"Maaf kijiye, {awb} ki request save nahi ho payi. Yeh abhi confirm nahi hai. Maine ise hamari team ko bhej diya hai.",
+            "hi": f"क्षमा करें, {awb} के लिए आपका अनुरोध सेव नहीं हो सका। यह अभी कन्फ़र्म नहीं है। मैंने इसे हमारी टीम को भेज दिया है।",
+            "ta": f"மன்னிக்கவும், {awb} க்கான உங்கள் கோரிக்கையை சேமிக்க முடியவில்லை. இது இன்னும் உறுதி செய்யப்படவில்லை. எங்கள் குழுவிடம் அனுப்பியுள்ளேன்.",
+        },
+        lang,
+    )
+
+
 def done_message(outcome: dict[str, Any], lang: str, awb: str) -> str:
     act = outcome.get("action")
     if act == "reattempt":

@@ -262,6 +262,24 @@ class NDRAgentOrchestrator:
             wb_detail: dict[str, Any] = {}
             if not skip_tms_writeback:
                 wb_ok, wb_detail = self._execute_writeback(conv, outcome, tms_api_key=tms_api_key)
+            if not wb_ok:
+                # Never claim success for a write that failed: hand the case to the NDR desk
+                msg = templates.writeback_failed_msg(lang, awb)
+                self._emit_bot(conversation_id, awb, msg, lang, metadata={"writeback_ok": False}, used_llm=used_llm)
+                self.db.update_conversation(
+                    conversation_id,
+                    status="HANDED_TO_OPS",
+                    state="HANDED_TO_OPS",
+                    human_takeover=1,
+                )
+                self.db.add_timeline_event(
+                    awb,
+                    "HANDED_TO_OPS",
+                    f"Could not save {outcome['action']} to TMS; needs manual action",
+                    conversation_id=conversation_id,
+                    payload={"outcome": outcome, **wb_detail},
+                )
+                return {"messages": [{"text": msg}], "status": "HANDED_TO_OPS", "outcome": None, "writeback_ok": False}
             reply = templates.done_message(outcome, lang, awb)
             self._emit_bot(conversation_id, awb, reply, lang, metadata={"action": outcome["action"], "writeback_ok": wb_ok}, used_llm=used_llm)
             self.db.update_conversation(
